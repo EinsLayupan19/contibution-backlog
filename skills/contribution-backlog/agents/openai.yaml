@@ -1,0 +1,3 @@
+interface:
+  display_name: "Contribution Backlog"
+  short_description: "Find and rank useful repository changes"
