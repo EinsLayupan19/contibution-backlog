@@ -24,6 +24,17 @@ Use the command for your agent, or run the interactive install above to choose f
 
 Open your agent from the project where you installed the skill. The examples below work across these agents.
 
+### Manual installation
+
+Download or clone this repository. Copy the entire [`skills/contribution-backlog` folder](skills/contribution-backlog) into the project directory your agent reads.
+
+| Agent | Copy the folder into |
+| --- | --- |
+| Codex, Gemini CLI, Cursor, GitHub Copilot | `.agents/skills/` |
+| Claude Code | `.claude/skills/` |
+
+For example, Codex should find the entry point at `.agents/skills/contribution-backlog/SKILL.md`. Open a new session from that project to use the skill.
+
 ## Use it
 
 Plan a backlog:
