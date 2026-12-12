@@ -47,6 +47,16 @@ Work through a batch:
 
 If you want the agent to push, name the repository and destination branch in your request. Set a per-run or daily limit when the number of changes matters.
 
+## Count work already landed
+
+From a Git checkout, run the optional helper with Node.js and Git. Use a ref you have confirmed is current and pass each email address used to author the work.
+
+```sh
+node /path/to/contribution-backlog/scripts/count-landed.mjs --ref origin/main --author-email dev@example.com --time-zone America/New_York --target 10
+```
+
+Use `--date YYYY-MM-DD` to inspect a past day. The output includes the resolved revision, matching non-merge commit IDs, and the work remaining against the target. This is a local Git tally. GitHub applies its own [profile contribution rules](https://docs.github.com/en/account-and-profile/reference/profile-contributions-reference).
+
 ## Example backlog item
 
 | Field | Example |

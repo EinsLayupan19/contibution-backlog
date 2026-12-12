@@ -22,6 +22,8 @@ When a daily target is given, treat it as a ceiling for this run. Check what has
 
 For a backlog that will be resumed in a later session or scheduled run, use the [handoff guide](references/backlog-handoff.md) to preserve the candidate evidence and decide which checks to repeat.
 
+In a checkout with Node.js and Git available, you can use [the optional tally script](scripts/count-landed.mjs) when the author email, base ref, and time zone are known. It reads the local ref, so check that it matches the intended destination first. Use the returned commit IDs as evidence for the count.
+
 ## Deliver when authorized
 
 Take the highest-ranked ready item. Review the diff and run its acceptance check plus the repository's relevant checks. Record the result against the revision that was tested. Recheck the destination before publishing and confirm the resulting revision afterward. Follow the project's branch and review rules. If an item fails or becomes blocked, resolve it within scope or record the blocker and move to another ready item.

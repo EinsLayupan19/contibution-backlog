@@ -1,0 +1,109 @@
+import { execFile, spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
+import { parseArgs, promisify } from 'node:util';
+
+const git = promisify(execFile);
+const usage = [
+  'Count primary-author, non-merge commits reachable from a local Git ref.',
+  'node count-landed.mjs --ref origin/main --author-email EMAIL --time-zone America/New_York',
+  'Options: --author-email may be repeated, --date YYYY-MM-DD, --target COUNT, --help.',
+].join('\n');
+
+function dateFormatter(timeZone) {
+  return new Intl.DateTimeFormat('en', {
+    timeZone,
+    calendar: 'gregory',
+    numberingSystem: 'latn',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+}
+
+function dayOf(formatter, date) {
+  const parts = Object.fromEntries(formatter.formatToParts(date).map(({ type, value }) => [type, value]));
+  return [parts.year.padStart(4, '0'), parts.month, parts.day].join('-');
+}
+
+async function matchingCommits(revision, authorEmails, formatter, day) {
+  const log = spawn('git', [
+    'log', '--no-merges', '--no-notes', '--no-show-signature',
+    '--format=%H%x09%ae%x09%aI', revision, '--',
+  ], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let errorText = '';
+  log.stderr.setEncoding('utf8');
+  log.stderr.on('data', (chunk) => { errorText += chunk; });
+  const finished = new Promise((resolve, reject) => {
+    log.once('error', reject);
+    log.once('close', (code, signal) => {
+      if (code === 0) resolve();
+      else reject(new Error(errorText.trim() || 'git log exited with ' + (signal ?? code)));
+    });
+  });
+
+  const commits = [];
+  const lines = createInterface({ input: log.stdout, crlfDelay: Infinity });
+  const scan = async () => {
+    for await (const line of lines) {
+      const [sha, email, date] = line.split('\t');
+      if (authorEmails.has(email?.toLowerCase()) && dayOf(formatter, new Date(date)) === day) {
+        commits.push(sha);
+      }
+    }
+  };
+  await Promise.all([finished, scan()]);
+  return commits;
+}
+
+async function main() {
+  const { values } = parseArgs({
+    options: {
+      ref: { type: 'string' },
+      'author-email': { type: 'string', multiple: true },
+      'time-zone': { type: 'string' },
+      date: { type: 'string' },
+      target: { type: 'string' },
+      help: { type: 'boolean' },
+    },
+  });
+
+  if (values.help) {
+    console.log(usage);
+    return;
+  }
+
+  const ref = values.ref?.trim();
+  const timeZone = values['time-zone']?.trim();
+  const authorEmails = new Set(values['author-email']?.map((email) => email.trim().toLowerCase()).filter(Boolean));
+  if (!ref || !timeZone || !authorEmails.size) {
+    throw new Error('--ref, --author-email, and --time-zone are required');
+  }
+
+  const formatter = dateFormatter(timeZone);
+  const date = values.date ?? dayOf(formatter, new Date());
+  const parsedDate = new Date(date + 'T00:00:00Z');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(+parsedDate)
+      || parsedDate.toISOString().slice(0, 10) !== date) {
+    throw new Error('--date must be a valid YYYY-MM-DD date');
+  }
+
+  const target = values.target === undefined ? null : Number(values.target);
+  if (target !== null && (!/^\d+$/.test(values.target) || !Number.isSafeInteger(target))) {
+    throw new Error('--target must be a nonnegative integer');
+  }
+
+  const { stdout } = await git('git', ['rev-parse', '--verify', '--end-of-options', ref + '^{commit}']);
+  const revision = stdout.trim();
+  const commits = await matchingCommits(revision, authorEmails, formatter, date);
+  const result = { ref, revision, date, timeZone, count: commits.length, commits };
+  if (target !== null) {
+    result.target = target;
+    result.remaining = Math.max(0, target - commits.length);
+  }
+  console.log(JSON.stringify(result, null, 2));
+}
+
+main().catch((error) => {
+  console.error(error.stderr?.trim() || error.message);
+  process.exitCode = 1;
+});

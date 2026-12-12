@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const script = fileURLToPath(new URL('../skills/contribution-backlog/scripts/count-landed.mjs', import.meta.url));
+const owner = 'owner@example.test';
+const defaults = ['--ref', 'main', '--author-email', owner, '--time-zone', 'Asia/Manila'];
+const day = ['--date', '2026-12-12'];
+
+function init(t) {
+  const root = realpathSync(tmpdir());
+  const cwd = mkdtempSync(join(root, 'contribution-backlog-test-'));
+  t.after(() => {
+    assert.equal(dirname(realpathSync(cwd)), root);
+    rmSync(cwd, { recursive: true, force: true });
+  });
+  const git = (args, extraEnv = {}) => execFileSync('git', [
+    '-c', 'user.name=Fixture Author',
+    '-c', 'user.email=' + owner,
+    '-c', 'commit.gpgSign=false',
+    '-c', 'core.hooksPath=' + join(cwd, 'empty-hooks'),
+    ...args,
+  ], { cwd, env: { ...process.env, ...extraEnv }, encoding: 'utf8' }).trim();
+
+  git(['init', '--quiet', '--initial-branch=main']);
+  const commit = (email, date, committerDate = date) => {
+    git(['commit', '--quiet', '--allow-empty', '-m', 'Test data'], {
+      GIT_AUTHOR_NAME: 'Fixture Author',
+      GIT_AUTHOR_EMAIL: email,
+      GIT_AUTHOR_DATE: date,
+      GIT_COMMITTER_DATE: committerDate,
+    });
+    return git(['rev-parse', 'HEAD']);
+  };
+  return { cwd, git, commit };
+}
+
+function tally(cwd, args) {
+  return JSON.parse(execFileSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8' }));
+}
+
+test('matches the author day in the requested time zone and the requested ref', (t) => {
+  const { cwd, git, commit } = init(t);
+  commit(owner, '2026-12-11T15:59:59Z');
+  const first = commit(owner, '2026-12-11T16:00:00Z', '2026-12-13T00:00:00Z');
+  commit('someone-else@example.test', '2026-12-12T12:00:00Z');
+  const last = commit('alias@example.test', '2026-12-12T15:59:59Z');
+  const mainHead = commit(owner, '2026-12-12T16:00:00Z');
+  git(['switch', '--quiet', '-c', 'unpublished']);
+  commit(owner, '2026-12-12T12:30:00Z');
+
+  const actual = tally(cwd, [...defaults, ...day, '--author-email', 'alias@example.test', '--target', '5']);
+  assert.equal(actual.revision, mainHead);
+  assert.deepEqual(new Set(actual.commits), new Set([first, last]));
+  assert.equal(actual.count, 2);
+  assert.equal(actual.remaining, 3);
+});
+
+test('excludes a merge commit and clamps remaining work to zero', (t) => {
+  const { cwd, git, commit } = init(t);
+  const first = commit(owner, '2026-12-12T01:00:00Z');
+  git(['switch', '--quiet', '-c', 'topic']);
+  commit('someone-else@example.test', '2026-12-12T01:30:00Z');
+  git(['switch', '--quiet', 'main']);
+  git(['merge', '--quiet', '--no-ff', '-m', 'Merge topic', 'topic'], {
+    GIT_AUTHOR_NAME: 'Fixture Author',
+    GIT_AUTHOR_EMAIL: owner,
+    GIT_AUTHOR_DATE: '2026-12-12T02:00:00Z',
+    GIT_COMMITTER_DATE: '2026-12-12T02:00:00Z',
+  });
+  const actual = tally(cwd, [...defaults, ...day, '--target', '0']);
+  assert.deepEqual(actual.commits, [first]);
+  assert.equal(actual.remaining, 0);
+});
+
+test('rejects invalid dates and unavailable refs without emitting a tally', (t) => {
+  const { cwd, commit } = init(t);
+  commit(owner, '2026-12-12T01:00:00Z');
+  for (const [args, error] of [
+    [[...defaults, '--date', '2026-02-30'], /valid YYYY-MM-DD/],
+    [['--ref', 'missing', ...defaults.slice(2), ...day], /Needed a single revision/],
+    [[...defaults, ...day, '--target', '2.5'], /nonnegative integer/],
+  ]) {
+    const result = spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, error);
+  }
+});
