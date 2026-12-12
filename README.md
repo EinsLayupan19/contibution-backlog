@@ -10,7 +10,19 @@ With Node.js 22.20 or later, run this from the project you want to work on:
 npx skills add EinsLayupan19/contibution-backlog --skill contribution-backlog
 ```
 
-Choose your agent when prompted. The skill uses the tools already available to that agent, including the project’s existing test commands.
+### Supported agents
+
+Use the command for your agent, or run the interactive install above to choose from the [full list of supported agents](https://github.com/vercel-labs/skills/blob/main/docs/agents.md).
+
+| Agent | Install command |
+| --- | --- |
+| **Codex** | `npx skills add EinsLayupan19/contibution-backlog --skill contribution-backlog --agent codex` |
+| **Gemini CLI** | `npx skills add EinsLayupan19/contibution-backlog --skill contribution-backlog --agent gemini-cli` |
+| **Claude Code** | `npx skills add EinsLayupan19/contibution-backlog --skill contribution-backlog --agent claude-code` |
+| **Cursor** | `npx skills add EinsLayupan19/contibution-backlog --skill contribution-backlog --agent cursor` |
+| **GitHub Copilot** | `npx skills add EinsLayupan19/contibution-backlog --skill contribution-backlog --agent github-copilot` |
+
+Open your agent from the project where you installed the skill. The examples below work across these agents.
 
 ## Use it
 
