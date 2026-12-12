@@ -20,6 +20,8 @@ For each ready change, give a short title, the evidence and location, the intend
 
 When a daily target is given, treat it as a ceiling for this run. Check what has already landed in the requested repository or set of repositories using the requested time zone and author when those details are available. Deduct verified work from the target and continue planning if it is already met. Keep the number of changes landed separate from any external profile or dashboard total that you cannot confirm.
 
+For a backlog that will be resumed in a later session or scheduled run, use the [handoff guide](references/backlog-handoff.md) to preserve the candidate evidence and decide which checks to repeat.
+
 ## Deliver when authorized
 
 Take the highest-ranked ready item. Review the diff and run its acceptance check plus the repository's relevant checks. Record the result against the revision that was tested. Recheck the destination before publishing and confirm the resulting revision afterward. Follow the project's branch and review rules. If an item fails or becomes blocked, resolve it within scope or record the blocker and move to another ready item.
