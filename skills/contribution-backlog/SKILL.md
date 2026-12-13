@@ -28,7 +28,7 @@ In a checkout with Node.js and Git available, you can use [the optional tally sc
 
 ## Deliver when authorized
 
-When a required check is already failing, [compare the baseline and proposed change](references/review-checks.md#failing-or-inconsistent-checks).
+Use a [direct smoke check](references/review-checks.md#repositories-without-a-test-suite) when the project has no runnable suite. When a required check is already failing, [compare the baseline and proposed change](references/review-checks.md#failing-or-inconsistent-checks).
 
 Take the highest-ranked ready item. Review the diff and run its acceptance check plus the repository's relevant checks. Record the result against the revision that was tested. Recheck the destination before publishing and confirm the resulting revision afterward. Follow the project's branch and review rules. If an item fails or becomes blocked, resolve it within scope or record the blocker and move to another ready item.
 
