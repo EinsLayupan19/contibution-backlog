@@ -17,3 +17,9 @@ For example, "Export shows the previous filter after the user changes it" is rea
 2. Match recent work to the candidate behavior and its acceptance check. Close items the new revision already fixes, even if the commit uses different wording.
 3. Repeat checks for items affected by recent changes or stale evidence. Keep still-relevant evidence and update its referenced revision.
 4. Pick the highest-ranked ready item that fits the current authorization and remaining budget.
+
+## When the branch moves during delivery
+
+Compare the latest revision with the base that was reviewed. If the new revision already satisfies the acceptance check, record that revision and close the candidate as already landed. If the new commits change the same behavior or the test setup, review the overlap and re-run the affected checks against the new base. Preserve other contributors’ changes and use the repository’s normal integration workflow.
+
+For example, if a teammate lands a matching export fix while a candidate is being prepared, run the candidate’s export check on the new revision. A passing check closes the candidate. An unrelated change still needs its own verification against the base that will receive it.
