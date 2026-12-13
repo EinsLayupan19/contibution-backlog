@@ -1,0 +1,49 @@
+import { readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+
+const statuses = new Set(['ready', 'investigation', 'blocked']);
+const idFormat = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const shaFormat = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i;
+const nonempty = (text) => typeof text === 'string' && text.trim().length > 0;
+
+export function validateBacklog(value) {
+  if (value?.version !== 1 || !nonempty(value.repository) || !nonempty(value.branch)
+      || typeof value.base !== 'string' || !shaFormat.test(value.base) || !Array.isArray(value.items)) {
+    throw new Error('Expected version 1, repository, branch, full base commit SHA, and items');
+  }
+
+  for (const [index, item] of value.items.entries()) {
+    if (typeof item?.id !== 'string' || !idFormat.test(item.id) || !nonempty(item.title) || !statuses.has(item.status)) {
+      throw new Error('Invalid id, title, or status at item ' + (index + 1));
+    }
+    if (item.status === 'ready' && ![item.evidence, item.scope, item.acceptance].every(nonempty)) {
+      throw new Error(item.id + ' must have evidence, scope, and an acceptance check');
+    }
+    if (item.status === 'investigation' && !nonempty(item.nextCheck)) {
+      throw new Error(item.id + ' must have a next check');
+    }
+    if (item.status === 'blocked' && !nonempty(item.blocker)) {
+      throw new Error(item.id + ' must identify its blocker');
+    }
+    if (item.dependsOn !== undefined && (!Array.isArray(item.dependsOn)
+        || item.dependsOn.some((id) => typeof id !== 'string' || !idFormat.test(id)))) {
+      throw new Error(item.id + ' has invalid dependency IDs');
+    }
+  }
+
+  return value;
+}
+
+async function main() {
+  const [file] = process.argv.slice(2);
+  if (!file) throw new Error('Usage: node backlog.mjs BACKLOG.json');
+  const backlog = validateBacklog(JSON.parse(await readFile(file, 'utf8')));
+  console.log('Validated ' + backlog.items.length + ' backlog items.');
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  main().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}

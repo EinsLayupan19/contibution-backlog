@@ -75,6 +75,16 @@ For a shared target, save each complete tally as JSON and pass the files to [the
 node /path/to/contribution-backlog/scripts/combine-tallies.mjs repo-a.json repo-b.json --target 30
 ```
 
+## Save a backlog as JSON
+
+For a machine-readable handoff, use a version-1 object with `repository`, `branch`, the full `base` commit SHA and an `items` array. Give items an `id`, `title`, and `status`. Ready items require `evidence`, `scope`, and `acceptance`. Investigations carry `nextCheck` and blocked items carry `blocker`. Use `dependsOn` for a list of prerequisite item IDs.
+
+Validate the file with [the backlog helper](skills/contribution-backlog/scripts/backlog.mjs).
+
+```sh
+node /path/to/contribution-backlog/scripts/backlog.mjs backlog.json
+```
+
 ## Example backlog item
 
 | Field | Example |
