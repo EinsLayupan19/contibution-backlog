@@ -59,6 +59,8 @@ Use `--date YYYY-MM-DD` to inspect a past day. The output includes the resolved 
 
 A shallow checkout returns `complete: false` and a partial count. Use a complete history before calculating how much work remains.
 
+Pass `--repo PATH` to read another checkout from the current directory.
+
 ## Example backlog item
 
 | Field | Example |

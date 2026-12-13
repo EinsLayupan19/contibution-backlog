@@ -106,6 +106,14 @@ test('returns zero for the current unborn branch in a new repository', (t) => {
   assert.equal(typo.stdout, '');
 });
 
+test('accepts an explicit checkout outside the current directory', (t) => {
+  const { cwd, commit } = init(t);
+  const sha = commit(owner, '2026-12-12T01:00:00Z');
+  const actual = tally(dirname(cwd), [...defaults, ...day, '--repo', cwd]);
+  assert.equal(actual.revision, sha);
+  assert.deepEqual(actual.commits, [sha]);
+});
+
 test('rejects invalid dates and unavailable refs without emitting a tally', (t) => {
   const { cwd, commit } = init(t);
   commit(owner, '2026-12-12T01:00:00Z');

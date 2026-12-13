@@ -6,7 +6,7 @@ const git = promisify(execFile);
 const usage = [
   'Count primary-author, non-merge commits reachable from a local Git ref.',
   'node count-landed.mjs --ref origin/main --author-email EMAIL --time-zone America/New_York',
-  'Options: --author-email may be repeated, --date YYYY-MM-DD, --target COUNT, --help.',
+  'Options: --author-email may be repeated, --repo PATH, --date YYYY-MM-DD, --target COUNT, --help.',
 ].join('\n');
 
 function dateFormatter(timeZone) {
@@ -25,11 +25,11 @@ function dayOf(formatter, date) {
   return [parts.year.padStart(4, '0'), parts.month, parts.day].join('-');
 }
 
-async function matchingCommits(revision, authorEmails, formatter, day) {
+async function matchingCommits(revision, authorEmails, formatter, day, cwd) {
   const log = spawn('git', [
     'log', '--no-merges', '--no-notes', '--no-show-signature',
     '--format=%H%x09%ae%x09%aI', revision, '--',
-  ], { stdio: ['ignore', 'pipe', 'pipe'] });
+  ], { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
   let errorText = '';
   log.stderr.setEncoding('utf8');
   log.stderr.on('data', (chunk) => { errorText += chunk; });
@@ -55,17 +55,17 @@ async function matchingCommits(revision, authorEmails, formatter, day) {
   return commits;
 }
 
-async function resolveRevision(ref) {
+async function resolveRevision(ref, options) {
   try {
-    const { stdout } = await git('git', ['rev-parse', '--verify', '--end-of-options', ref + '^{commit}']);
+    const { stdout } = await git('git', ['rev-parse', '--verify', '--end-of-options', ref + '^{commit}'], options);
     return stdout.trim();
   } catch (error) {
-    const unborn = await git('git', ['symbolic-ref', '--quiet', 'HEAD']).catch(() => null);
+    const unborn = await git('git', ['symbolic-ref', '--quiet', 'HEAD'], options).catch(() => null);
     const name = unborn?.stdout.trim();
     if (!name || !['HEAD', name, name.replace(/^refs\/heads\//, '')].includes(ref)) throw error;
 
     try {
-      await git('git', ['show-ref', '--verify', '--quiet', name]);
+      await git('git', ['show-ref', '--verify', '--quiet', name], options);
     } catch (missing) {
       if (missing.code === 1) return null;
     }
@@ -77,6 +77,7 @@ async function main() {
   const { values } = parseArgs({
     options: {
       ref: { type: 'string' },
+      repo: { type: 'string' },
       'author-email': { type: 'string', multiple: true },
       'time-zone': { type: 'string' },
       date: { type: 'string' },
@@ -110,10 +111,13 @@ async function main() {
     throw new Error('--target must be a nonnegative integer');
   }
 
-  const revision = await resolveRevision(ref);
-  const { stdout: shallow } = await git('git', ['rev-parse', '--is-shallow-repository']);
+  const cwd = values.repo?.trim();
+  if (values.repo !== undefined && !cwd) throw new Error('--repo requires a path');
+  const options = { cwd };
+  const revision = await resolveRevision(ref, options);
+  const { stdout: shallow } = await git('git', ['rev-parse', '--is-shallow-repository'], options);
   const complete = shallow.trim() === 'false';
-  const commits = revision ? await matchingCommits(revision, authorEmails, formatter, date) : [];
+  const commits = revision ? await matchingCommits(revision, authorEmails, formatter, date, cwd) : [];
   const result = { ref, revision, date, timeZone, complete, count: commits.length, commits };
   if (target !== null) {
     result.target = target;
