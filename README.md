@@ -63,6 +63,8 @@ Pass `--repo PATH` to read another checkout from the current directory.
 
 Pass `--expect-sha SHA` to compare the local ref with an independently verified destination commit before counting.
 
+Use `--include-merges` when your work target explicitly includes merge commits authored by the selected person.
+
 ## Example backlog item
 
 | Field | Example |

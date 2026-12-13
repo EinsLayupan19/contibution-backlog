@@ -75,6 +75,9 @@ test('excludes a merge commit and clamps remaining work to zero', (t) => {
   const actual = tally(cwd, [...defaults, ...day, '--target', '0']);
   assert.deepEqual(actual.commits, [first]);
   assert.equal(actual.remaining, 0);
+  const withMerge = tally(cwd, [...defaults, ...day, '--include-merges']);
+  assert.deepEqual(new Set(withMerge.commits), new Set([first, git(['rev-parse','HEAD'])]));
+  assert.equal(withMerge.count, 2);
 });
 
 test('marks shallow history as partial and omits a remaining-work estimate', (t) => {

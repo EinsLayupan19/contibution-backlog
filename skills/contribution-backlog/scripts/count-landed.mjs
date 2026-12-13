@@ -6,7 +6,7 @@ const git = promisify(execFile);
 const usage = [
   'Count primary-author, non-merge commits reachable from a local Git ref.',
   'node count-landed.mjs --ref origin/main --author-email EMAIL --time-zone America/New_York',
-  'Options: --author-email may be repeated, --repo PATH, --expect-sha SHA, --date YYYY-MM-DD, --target COUNT, --help.',
+  'Options: --author-email may be repeated, --repo PATH, --expect-sha SHA, --include-merges, --date YYYY-MM-DD, --target COUNT, --help.',
 ].join('\n');
 
 function dateFormatter(timeZone) {
@@ -25,9 +25,9 @@ function dayOf(formatter, date) {
   return [parts.year.padStart(4, '0'), parts.month, parts.day].join('-');
 }
 
-async function matchingCommits(revision, authorEmails, formatter, day, cwd) {
+async function matchingCommits(revision, authorEmails, formatter, day, { cwd, includeMerges }) {
   const log = spawn('git', [
-    'log', '--no-merges', '--no-notes', '--no-show-signature',
+    'log', ...(includeMerges ? [] : ['--no-merges']), '--no-notes', '--no-show-signature',
     '--format=%H%x09%ae%x09%aI', revision, '--',
   ], { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
   let errorText = '';
@@ -79,6 +79,7 @@ async function main() {
       ref: { type: 'string' },
       repo: { type: 'string' },
       'expect-sha': { type: 'string' },
+      'include-merges': { type: 'boolean' },
       'author-email': { type: 'string', multiple: true },
       'time-zone': { type: 'string' },
       date: { type: 'string' },
@@ -125,7 +126,7 @@ async function main() {
   }
   const { stdout: shallow } = await git('git', ['rev-parse', '--is-shallow-repository'], options);
   const complete = shallow.trim() === 'false';
-  const commits = revision ? await matchingCommits(revision, authorEmails, formatter, date, cwd) : [];
+  const commits = revision ? await matchingCommits(revision, authorEmails, formatter, date, { cwd, includeMerges: values['include-merges'] }) : [];
   const result = { ref, revision, date, timeZone, complete, count: commits.length, commits };
   if (target !== null) {
     result.target = target;
