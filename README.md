@@ -35,6 +35,18 @@ Download or clone this repository. Copy the entire [`skills/contribution-backlog
 
 For example, Codex should find the entry point at `.agents/skills/contribution-backlog/SKILL.md`. Open a new session from that project to use the skill.
 
+### Check that your agent found the skill
+
+Open the agent from the project where it was installed.
+
+| Agent | Discovery check |
+| --- | --- |
+| Codex | Start a new session and select `$contribution-backlog` in the prompt. [Codex Skills](https://developers.openai.com/codex/skills) |
+| Gemini CLI | Run `/skills list` in the session. [Gemini CLI skills](https://geminicli.com/docs/cli/skills/) |
+| Claude Code | Use `/contribution-backlog` from the project. [Claude Code skills](https://code.claude.com/docs/en/skills) |
+| Cursor | Look for the skill in the Agent slash-command menu. [Cursor Agent Skills](https://cursor.com/changelog/2-4) |
+| GitHub Copilot CLI | Run `copilot skill list` from the project. [Copilot CLI skills](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) |
+
 ## Use it
 
 Plan a backlog:
