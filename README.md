@@ -57,6 +57,8 @@ node /path/to/contribution-backlog/scripts/count-landed.mjs --ref origin/main --
 
 Use `--date YYYY-MM-DD` to inspect a past day. The output includes the resolved revision, matching non-merge commit IDs, and the work remaining against the target. This is a local Git tally. GitHub applies its own [profile contribution rules](https://docs.github.com/en/account-and-profile/reference/profile-contributions-reference).
 
+A shallow checkout returns `complete: false` and a partial count. Use a complete history before calculating how much work remains.
+
 ## Example backlog item
 
 | Field | Example |

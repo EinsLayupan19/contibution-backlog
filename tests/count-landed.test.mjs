@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -75,6 +75,19 @@ test('excludes a merge commit and clamps remaining work to zero', (t) => {
   const actual = tally(cwd, [...defaults, ...day, '--target', '0']);
   assert.deepEqual(actual.commits, [first]);
   assert.equal(actual.remaining, 0);
+});
+
+test('marks shallow history as partial and omits a remaining-work estimate', (t) => {
+  const { cwd, git, commit } = init(t);
+  commit(owner, '2026-12-12T01:00:00Z');
+  const head = commit(owner, '2026-12-12T02:00:00Z');
+  assert.equal(tally(cwd, [...defaults, ...day]).complete, true);
+  writeFileSync(join(cwd, '.git', 'shallow'), head + '\n');
+  assert.equal(git(['rev-parse', '--is-shallow-repository']), 'true');
+  const partial = tally(cwd, [...defaults, ...day, '--target', '5']);
+  assert.equal(partial.complete, false);
+  assert.deepEqual(partial.commits, [head]);
+  assert.equal(partial.remaining, undefined);
 });
 
 test('rejects invalid dates and unavailable refs without emitting a tally', (t) => {

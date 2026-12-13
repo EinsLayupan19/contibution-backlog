@@ -94,11 +94,13 @@ async function main() {
 
   const { stdout } = await git('git', ['rev-parse', '--verify', '--end-of-options', ref + '^{commit}']);
   const revision = stdout.trim();
+  const { stdout: shallow } = await git('git', ['rev-parse', '--is-shallow-repository']);
+  const complete = shallow.trim() === 'false';
   const commits = await matchingCommits(revision, authorEmails, formatter, date);
-  const result = { ref, revision, date, timeZone, count: commits.length, commits };
+  const result = { ref, revision, date, timeZone, complete, count: commits.length, commits };
   if (target !== null) {
     result.target = target;
-    result.remaining = Math.max(0, target - commits.length);
+    if (complete) result.remaining = Math.max(0, target - commits.length);
   }
   console.log(JSON.stringify(result, null, 2));
 }
