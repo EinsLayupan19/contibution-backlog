@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "repository": "example/sorting-demo",
+  "branch": "main",
+  "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "items": [
+    {
+      "id": "restore-sort",
+      "title": "Restore the selected sort after reloading",
+      "status": "ready",
+      "evidence": "Reloading the table after choosing Name restores the default sort.",
+      "scope": "Restore the stored sort when the table loads and cover the behavior with a regression check.",
+      "acceptance": "Choose Name, reload the page, and confirm both the control and the rows keep the chosen order."
+    },
+    {
+      "id": "measure-export",
+      "title": "Measure export time for larger tables",
+      "status": "investigation",
+      "nextCheck": "Time exports of 100 and 10,000 rows using the same browser and data set."
+    },
+    {
+      "id": "confirm-sharing",
+      "title": "Confirm the permission rule for shared views",
+      "status": "blocked",
+      "blocker": "The repository owner must decide whether guests can open shared views."
+    }
+  ]
+}

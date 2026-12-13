@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { issueDrafts, validateBacklog } from '../skills/contribution-backlog/scripts/backlog.mjs';
 
@@ -47,4 +48,13 @@ test('a selected issue draft lists prerequisites even when those drafts are omit
   const markdown = issueDrafts(validateBacklog(plan(ready, next)), ['next']);
   assert.match(markdown, /## Prerequisites\n\n- restore-sort/);
   assert.doesNotMatch(markdown, /^# Restore the selected sort$/m);
+});
+
+test('the example handoff validates and can be exported as a draft', async () => {
+  const url = new URL('../skills/contribution-backlog/references/example-backlog.json', import.meta.url);
+  const example = validateBacklog(JSON.parse(await readFile(url, 'utf8')));
+  assert.deepEqual(example.items.map(item => item.status), ['ready', 'investigation', 'blocked']);
+  const markdown = issueDrafts(example);
+  assert.match(markdown, /^# Restore the selected sort after reloading/);
+  assert.doesNotMatch(markdown, /## .*Measure export time/);
 });

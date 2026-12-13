@@ -101,7 +101,7 @@ node /path/to/contribution-backlog/scripts/combine-tallies.mjs repo-a.json repo-
 
 For a machine-readable handoff, use a version-1 object with `repository`, `branch`, the full `base` commit SHA and an `items` array. Give items an `id`, `title`, and `status`. Ready items require `evidence`, `scope`, and `acceptance`. Investigations carry `nextCheck` and blocked items carry `blocker`. Use `dependsOn` for a list of prerequisite item IDs.
 
-Validate the file with [the backlog helper](skills/contribution-backlog/scripts/backlog.mjs).
+Start from the [example backlog](skills/contribution-backlog/references/example-backlog.json) and replace its repository and revision with the ones you reviewed. Validate the file with [the backlog helper](skills/contribution-backlog/scripts/backlog.mjs).
 
 ```sh
 node /path/to/contribution-backlog/scripts/backlog.mjs backlog.json
