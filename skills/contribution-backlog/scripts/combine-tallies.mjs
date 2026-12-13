@@ -20,8 +20,12 @@ function validTimeZone(value) {
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { target: { type: 'string' } },
+    options: { target: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
   });
+  if (values.help) {
+    console.log('Usage: node combine-tallies.mjs TALLY.json [TALLY.json ...] [--target COUNT]');
+    return;
+  }
   if (positionals.length === 0) throw new Error('Provide one or more JSON tally files.');
   const target = values.target === undefined ? null : Number(values.target);
   if (target !== null && (!/^\d+$/.test(values.target) || !Number.isSafeInteger(target))) {

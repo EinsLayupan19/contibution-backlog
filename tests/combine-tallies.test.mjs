@@ -59,3 +59,14 @@ test('accepts a UTF-8 byte-order mark and names the malformed input', (t) => {
   assert.equal(broken.status, 1);
   assert.match(broken.stderr, /Could not read JSON from 1\.json/);
 });
+
+test('both optional backlog tools describe their command line without input', () => {
+  for (const name of ['backlog.mjs', 'combine-tallies.mjs']) {
+    const tool = join(dirname(script), name);
+    for (const flag of ['--help', '-h']) {
+      const result = spawnSync(process.execPath, [tool, flag], { encoding: 'utf8' });
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /^Usage:/);
+    }
+  }
+});

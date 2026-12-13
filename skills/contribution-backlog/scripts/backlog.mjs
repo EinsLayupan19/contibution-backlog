@@ -82,11 +82,16 @@ export function issueDrafts(backlog, selected = []) {
 }
 
 async function main() {
+  const usage = 'Usage: node backlog.mjs BACKLOG.json [--issues ITEM ...]';
   const { values, positionals: [file, ...ids] } = parseArgs({
     allowPositionals: true,
-    options: { issues: { type: 'boolean' } },
+    options: { issues: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } },
   });
-  if (!file || (ids.length && !values.issues)) throw new Error('Usage: node backlog.mjs BACKLOG.json [--issues ITEM ...]');
+  if (values.help) {
+    console.log(usage);
+    return;
+  }
+  if (!file || (ids.length && !values.issues)) throw new Error(usage);
   const backlog = validateBacklog(await readJson(file));
   console.log(values.issues ? issueDrafts(backlog, ids) : 'Validated ' + backlog.items.length + ' backlog items.');
 }
