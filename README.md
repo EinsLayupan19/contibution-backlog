@@ -69,6 +69,12 @@ Use `--mailmap` to match canonical author emails from the checkout’s Git mailm
 
 Pass `--details` to include each matching commit’s author timestamp and calculated local day.
 
+For a shared target, save each complete tally as JSON and pass the files to [the tally combiner](skills/contribution-backlog/scripts/combine-tallies.mjs). It reports each file’s count and the total unique commits for the same date and time zone.
+
+```sh
+node /path/to/contribution-backlog/scripts/combine-tallies.mjs repo-a.json repo-b.json --target 30
+```
+
 ## Example backlog item
 
 | Field | Example |

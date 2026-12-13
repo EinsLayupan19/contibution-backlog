@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const script = fileURLToPath(new URL('../skills/contribution-backlog/scripts/combine-tallies.mjs', import.meta.url));
+const daily = { complete: true, date: '2026-12-13', timeZone: 'Asia/Manila' };
+const sha = (digit) => digit.repeat(40);
+
+function combine(t, one, two) {
+  const parent = realpathSync(tmpdir());
+  const dir = mkdtempSync(join(parent, 'combine-tallies-test-'));
+  t.after(() => {
+    assert.equal(dirname(realpathSync(dir)), parent);
+    rmSync(dir, { recursive: true, force: true });
+  });
+  for (const [i, entry] of [one, two].entries()) writeFileSync(join(dir, i + '.json'), JSON.stringify(entry));
+  return spawnSync(process.execPath, [script, '0.json', '1.json', '--target', '5'], { cwd: dir, encoding: 'utf8' });
+}
+
+test('deduplicates shared commits across complete repository tallies', (t) => {
+  const result = combine(t, { ...daily, commits: [sha('a'), sha('b')] }, { ...daily, commits: [sha('b'), sha('c')] });
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.count, 3);
+  assert.equal(report.remaining, 2);
+  assert.deepEqual(report.sources.map(source => source.count), [2, 2]);
+});
+
+test('rejects partial histories and inconsistent time zones', (t) => {
+  const complete = { ...daily, commits: [sha('a')] };
+  const partial = combine(t, complete, { ...complete, complete: false });
+  assert.equal(partial.status, 1);
+  assert.match(partial.stderr, /complete Git tally/);
+  const mismatch = combine(t, complete, { ...complete, timeZone: 'UTC' });
+  assert.equal(mismatch.status, 1);
+  assert.match(mismatch.stderr, /same date and time zone/);
+});
