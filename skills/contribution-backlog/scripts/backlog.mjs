@@ -31,7 +31,34 @@ export function validateBacklog(value) {
     }
   }
 
+  validateDependencies(value.items);
   return value;
+}
+
+function validateDependencies(items) {
+  const counts = new Map();
+  const dependents = new Map();
+  for (const { id, dependsOn = [] } of items) {
+    if (counts.has(id)) throw new Error('Duplicate item ID ' + id);
+    if (new Set(dependsOn).size !== dependsOn.length) throw new Error(id + ' lists a dependency twice');
+    counts.set(id, dependsOn.length);
+    dependents.set(id, []);
+  }
+  for (const { id, dependsOn = [] } of items) {
+    for (const dependency of dependsOn) {
+      if (!counts.has(dependency)) throw new Error(id + ' depends on missing item ' + dependency);
+      dependents.get(dependency).push(id);
+    }
+  }
+  const ordered = [...counts].filter(([, count]) => count === 0).map(([id]) => id);
+  for (const id of ordered) {
+    for (const dependent of dependents.get(id)) {
+      const remaining = counts.get(dependent) - 1;
+      counts.set(dependent, remaining);
+      if (remaining === 0) ordered.push(dependent);
+    }
+  }
+  if (ordered.length !== items.length) throw new Error('Backlog dependencies contain a cycle');
 }
 
 async function main() {

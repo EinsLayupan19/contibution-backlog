@@ -16,6 +16,15 @@ test('requires an acceptance check for every ready item', () => {
   assert.throws(() => validateBacklog(plan({ ...ready, acceptance: ' ' })), /acceptance check/);
 });
 
+test('accepts forward references and rejects duplicate, missing, and cyclic prerequisites', () => {
+  const next = { ...ready, id: 'verify-sort', dependsOn: [ready.id] };
+  assert.equal(validateBacklog(plan(next, ready)).items.length, 2);
+  assert.throws(() => validateBacklog(plan(ready, ready)), /Duplicate item ID/);
+  assert.throws(() => validateBacklog(plan(next)), /missing item/);
+  assert.throws(() => validateBacklog(plan(next, { ...ready, dependsOn: [next.id] })), /contain a cycle/);
+  assert.throws(() => validateBacklog(plan(ready, { ...next, dependsOn: [ready.id, ready.id] })), /dependency twice/);
+});
+
 test('a lead needs a next check and a blocked item needs a blocker', () => {
   assert.throws(() => validateBacklog(plan({ ...ready, status: 'investigation' })), /next check/);
   assert.throws(() => validateBacklog(plan({ ...ready, status: 'blocked' })), /identify its blocker/);
