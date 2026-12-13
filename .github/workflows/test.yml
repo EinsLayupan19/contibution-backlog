@@ -23,3 +23,24 @@ jobs:
         with:
           node-version: '22'
       - run: node --test
+
+  install-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22'
+      - name: Install into an isolated project
+        env:
+          DISABLE_TELEMETRY: '1'
+        run: |
+          cd "$(mktemp -d)"
+          npx --yes skills@1.10.1 add "$GITHUB_WORKSPACE" --skill contribution-backlog --agent codex gemini-cli claude-code --copy --no-gitignore -y
+          for target in .agents/skills .claude/skills; do
+            cmp "$target/contribution-backlog/SKILL.md" "$GITHUB_WORKSPACE/skills/contribution-backlog/SKILL.md"
+            node "$target/contribution-backlog/scripts/count-landed.mjs" --help
+            test -f "$target/contribution-backlog/references/backlog-handoff.md"
+          done
