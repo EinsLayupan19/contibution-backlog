@@ -65,6 +65,8 @@ Pass `--expect-sha SHA` to compare the local ref with an independently verified 
 
 Use `--include-merges` when your work target explicitly includes merge commits authored by the selected person.
 
+Use `--mailmap` to match canonical author emails from the checkout’s Git mailmap when making a local tally.
+
 ## Example backlog item
 
 | Field | Example |

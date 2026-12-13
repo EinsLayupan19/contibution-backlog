@@ -130,6 +130,14 @@ test('rejects a ref whose SHA differs from the expected destination', (t) => {
   assert.equal(tally(cwd, [...defaults, ...day, '--expect-sha', latest.toUpperCase()]).count, 2);
 });
 
+test('uses the repository mailmap only when requested', (t) => {
+  const { cwd, commit } = init(t);
+  const alias = commit('old@example.test', '2026-12-12T01:00:00Z');
+  writeFileSync(join(cwd, '.mailmap'), '<' + owner + '> <old@example.test>\n');
+  assert.equal(tally(cwd, [...defaults, ...day]).count, 0);
+  assert.deepEqual(tally(cwd, [...defaults, ...day, '--mailmap']).commits, [alias]);
+});
+
 test('rejects invalid dates and unavailable refs without emitting a tally', (t) => {
   const { cwd, commit } = init(t);
   commit(owner, '2026-12-12T01:00:00Z');
