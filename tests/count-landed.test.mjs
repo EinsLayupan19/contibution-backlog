@@ -114,6 +114,19 @@ test('accepts an explicit checkout outside the current directory', (t) => {
   assert.deepEqual(actual.commits, [sha]);
 });
 
+test('rejects a ref whose SHA differs from the expected destination', (t) => {
+  const { cwd, commit } = init(t);
+  const first = commit(owner, '2026-12-12T01:00:00Z');
+  const latest = commit(owner, '2026-12-12T02:00:00Z');
+  const stale = spawnSync(process.execPath, [script, ...defaults, ...day, '--expect-sha', first], {
+    cwd, encoding: 'utf8',
+  });
+  assert.equal(stale.status, 1);
+  assert.equal(stale.stdout, '');
+  assert.match(stale.stderr, /Ref differs from --expect-sha/);
+  assert.equal(tally(cwd, [...defaults, ...day, '--expect-sha', latest.toUpperCase()]).count, 2);
+});
+
 test('rejects invalid dates and unavailable refs without emitting a tally', (t) => {
   const { cwd, commit } = init(t);
   commit(owner, '2026-12-12T01:00:00Z');

@@ -6,7 +6,7 @@ const git = promisify(execFile);
 const usage = [
   'Count primary-author, non-merge commits reachable from a local Git ref.',
   'node count-landed.mjs --ref origin/main --author-email EMAIL --time-zone America/New_York',
-  'Options: --author-email may be repeated, --repo PATH, --date YYYY-MM-DD, --target COUNT, --help.',
+  'Options: --author-email may be repeated, --repo PATH, --expect-sha SHA, --date YYYY-MM-DD, --target COUNT, --help.',
 ].join('\n');
 
 function dateFormatter(timeZone) {
@@ -78,6 +78,7 @@ async function main() {
     options: {
       ref: { type: 'string' },
       repo: { type: 'string' },
+      'expect-sha': { type: 'string' },
       'author-email': { type: 'string', multiple: true },
       'time-zone': { type: 'string' },
       date: { type: 'string' },
@@ -115,6 +116,13 @@ async function main() {
   if (values.repo !== undefined && !cwd) throw new Error('--repo requires a path');
   const options = { cwd };
   const revision = await resolveRevision(ref, options);
+  if (values['expect-sha'] !== undefined) {
+    const expected = values['expect-sha'].toLowerCase();
+    if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(expected)) {
+      throw new Error('--expect-sha requires a full commit SHA');
+    }
+    if (revision !== expected) throw new Error('Ref differs from --expect-sha');
+  }
   const { stdout: shallow } = await git('git', ['rev-parse', '--is-shallow-repository'], options);
   const complete = shallow.trim() === 'false';
   const commits = revision ? await matchingCommits(revision, authorEmails, formatter, date, cwd) : [];

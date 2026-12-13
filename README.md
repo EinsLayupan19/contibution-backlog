@@ -61,6 +61,8 @@ A shallow checkout returns `complete: false` and a partial count. Use a complete
 
 Pass `--repo PATH` to read another checkout from the current directory.
 
+Pass `--expect-sha SHA` to compare the local ref with an independently verified destination commit before counting.
+
 ## Example backlog item
 
 | Field | Example |
