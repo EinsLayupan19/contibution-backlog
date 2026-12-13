@@ -2,11 +2,24 @@ import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
 export function score(cases, traces) {
+  if (!Array.isArray(cases) || cases.length === 0 || !Array.isArray(traces)) {
+    throw new Error('Expected evaluation cases and a trace list');
+  }
+  const caseIds = new Set();
+  for (const { id, requires, forbids } of cases) {
+    if (typeof id !== 'string' || id.trim() === '' || !Array.isArray(requires) || !Array.isArray(forbids)
+        || [...requires, ...forbids].some(action => typeof action !== 'string')) {
+      throw new Error('Each case requires an ID and lists of required and forbidden actions');
+    }
+    if (caseIds.has(id)) throw new Error('Duplicate case ' + id);
+    caseIds.add(id);
+  }
   const byId = new Map();
   for (const { id, actions } of traces) {
     if (typeof id !== 'string' || !Array.isArray(actions) || actions.some((action) => typeof action !== 'string')) {
       throw new Error('Each trace requires an ID and an array of action names');
     }
+    if (!caseIds.has(id)) throw new Error('Unknown case ' + id);
     if (byId.has(id)) throw new Error('Duplicate trace for ' + id);
     byId.set(id, new Set(actions));
   }

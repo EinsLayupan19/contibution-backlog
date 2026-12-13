@@ -22,3 +22,10 @@ test('rejects a duplicate trace that could hide a recorded action', () => {
     { id: 'plan', actions: ['plan'] },
   ]), /Duplicate trace/);
 });
+
+test('rejects unknown traces and an empty or ambiguous case set', () => {
+  const fixture = { id: 'sample', requires: ['inspect'], forbids: [] };
+  assert.throws(() => score([fixture], [{ id: 'typo', actions: [] }]), /Unknown case typo/);
+  assert.throws(() => score([fixture, fixture], []), /Duplicate case sample/);
+  assert.throws(() => score([], []), /Expected evaluation cases and a trace list/);
+});
