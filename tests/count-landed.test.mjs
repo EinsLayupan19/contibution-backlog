@@ -138,6 +138,16 @@ test('uses the repository mailmap only when requested', (t) => {
   assert.deepEqual(tally(cwd, [...defaults, ...day, '--mailmap']).commits, [alias]);
 });
 
+test('counts both repetitions of a local hour on a daylight-saving boundary', (t) => {
+  const { cwd, commit } = init(t);
+  commit(owner, '2026-11-01T03:59:59Z');
+  const first = commit(owner, '2026-11-01T05:30:00Z');
+  const second = commit(owner, '2026-11-01T06:30:00Z');
+  commit(owner, '2026-11-02T05:00:00Z');
+  const counted = tally(cwd, [...defaults.slice(0, 4), '--time-zone', 'America/New_York', '--date', '2026-11-01']);
+  assert.deepEqual(new Set(counted.commits), new Set([first, second]));
+});
+
 test('rejects invalid dates and unavailable refs without emitting a tally', (t) => {
   const { cwd, commit } = init(t);
   commit(owner, '2026-12-12T01:00:00Z');
