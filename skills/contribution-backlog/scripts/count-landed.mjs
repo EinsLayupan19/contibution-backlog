@@ -6,7 +6,7 @@ const git = promisify(execFile);
 const usage = [
   'Count primary-author, non-merge commits reachable from a local Git ref.',
   'node count-landed.mjs --ref origin/main --author-email EMAIL --time-zone America/New_York',
-  'Options: --author-email may be repeated, --repo PATH, --expect-sha SHA, --include-merges, --mailmap, --date YYYY-MM-DD, --target COUNT, --help.',
+  'Options: --author-email may be repeated, --repo PATH, --expect-sha SHA, --include-merges, --mailmap, --details, --date YYYY-MM-DD, --target COUNT, --help.',
 ].join('\n');
 
 function dateFormatter(timeZone) {
@@ -47,7 +47,7 @@ async function matchingCommits(revision, authorEmails, formatter, day, { cwd, in
     for await (const line of lines) {
       const [sha, email, date] = line.split('\t');
       if (authorEmails.has(email?.toLowerCase()) && dayOf(formatter, new Date(date)) === day) {
-        commits.push(sha);
+        commits.push({ sha, authorTimestamp: date, localDay: day });
       }
     }
   };
@@ -81,6 +81,7 @@ async function main() {
       'expect-sha': { type: 'string' },
       'include-merges': { type: 'boolean' },
       mailmap: { type: 'boolean' },
+      details: { type: 'boolean' },
       'author-email': { type: 'string', multiple: true },
       'time-zone': { type: 'string' },
       date: { type: 'string' },
@@ -128,7 +129,8 @@ async function main() {
   const { stdout: shallow } = await git('git', ['rev-parse', '--is-shallow-repository'], options);
   const complete = shallow.trim() === 'false';
   const commits = revision ? await matchingCommits(revision, authorEmails, formatter, date, { cwd, includeMerges: values['include-merges'], mailmap: values.mailmap }) : [];
-  const result = { ref, revision, date, timeZone, complete, count: commits.length, commits };
+  const result = { ref, revision, date, timeZone, complete, count: commits.length, commits: commits.map(({ sha }) => sha) };
+  if (values.details) result.details = commits;
   if (target !== null) {
     result.target = target;
     if (complete) result.remaining = Math.max(0, target - commits.length);

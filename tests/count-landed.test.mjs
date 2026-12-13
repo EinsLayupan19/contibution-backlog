@@ -148,6 +148,17 @@ test('counts both repetitions of a local hour on a daylight-saving boundary', (t
   assert.deepEqual(new Set(counted.commits), new Set([first, second]));
 });
 
+test('explains matching timestamps without including author email addresses', (t) => {
+  const { cwd, commit } = init(t);
+  const sha = commit(owner, '2026-12-11T16:00:00Z');
+  const actual = tally(cwd, [...defaults, ...day, '--details']);
+  assert.deepEqual(actual.commits, [sha]);
+  assert.equal(actual.details[0].sha, sha);
+  assert.equal(actual.details[0].localDay, '2026-12-12');
+  assert.equal(new Date(actual.details[0].authorTimestamp).toISOString(), '2026-12-11T16:00:00.000Z');
+  assert.ok(!JSON.stringify(actual).includes(owner));
+});
+
 test('rejects invalid dates and unavailable refs without emitting a tally', (t) => {
   const { cwd, commit } = init(t);
   commit(owner, '2026-12-12T01:00:00Z');

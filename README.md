@@ -67,6 +67,8 @@ Use `--include-merges` when your work target explicitly includes merge commits a
 
 Use `--mailmap` to match canonical author emails from the checkout’s Git mailmap when making a local tally.
 
+Pass `--details` to include each matching commit’s author timestamp and calculated local day.
+
 ## Example backlog item
 
 | Field | Example |
