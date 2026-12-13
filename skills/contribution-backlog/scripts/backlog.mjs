@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 
 const statuses = new Set(['ready', 'investigation', 'blocked']);
 const idFormat = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -61,11 +62,32 @@ function validateDependencies(items) {
   if (ordered.length !== items.length) throw new Error('Backlog dependencies contain a cycle');
 }
 
+export function issueDrafts(backlog, selected = []) {
+  const wanted = new Set(selected);
+  const known = new Set(backlog.items.map((item) => item.id));
+  for (const id of wanted) {
+    if (!known.has(id)) throw new Error('Unknown item ' + id);
+  }
+  const ready = backlog.items.filter(item => item.status === 'ready' && (!wanted.size || wanted.has(item.id)));
+  return ready.map((item) => [
+    '# ' + item.title.replace(/\s+/g, ' '),
+    '',
+    'Backlog item: ' + item.id,
+    '',
+    '## Evidence', '', item.evidence, '',
+    '## Scope', '', item.scope, '',
+    '## Acceptance check', '', item.acceptance,
+  ].join('\n')).join('\n\n---\n\n');
+}
+
 async function main() {
-  const [file] = process.argv.slice(2);
-  if (!file) throw new Error('Usage: node backlog.mjs BACKLOG.json');
+  const { values, positionals: [file, ...ids] } = parseArgs({
+    allowPositionals: true,
+    options: { issues: { type: 'boolean' } },
+  });
+  if (!file || (ids.length && !values.issues)) throw new Error('Usage: node backlog.mjs BACKLOG.json [--issues ITEM ...]');
   const backlog = validateBacklog(JSON.parse(await readFile(file, 'utf8')));
-  console.log('Validated ' + backlog.items.length + ' backlog items.');
+  console.log(values.issues ? issueDrafts(backlog, ids) : 'Validated ' + backlog.items.length + ' backlog items.');
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

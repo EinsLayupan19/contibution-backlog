@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { validateBacklog } from '../skills/contribution-backlog/scripts/backlog.mjs';
+import { issueDrafts, validateBacklog } from '../skills/contribution-backlog/scripts/backlog.mjs';
 
 const base = { version: 1, repository: 'example/app', branch: 'main', base: 'a'.repeat(40) };
 const ready = {
@@ -23,6 +23,17 @@ test('accepts forward references and rejects duplicate, missing, and cyclic prer
   assert.throws(() => validateBacklog(plan(next)), /missing item/);
   assert.throws(() => validateBacklog(plan(next, { ...ready, dependsOn: [next.id] })), /contain a cycle/);
   assert.throws(() => validateBacklog(plan(ready, { ...next, dependsOn: [ready.id, ready.id] })), /dependency twice/);
+});
+
+test('renders only selected ready items as Markdown drafts', () => {
+  const other = { ...ready, id: 'second', title: 'Second change' };
+  const blocked = { id: 'blocked', title: 'Blocked change', status: 'blocked', blocker: 'Await data' };
+  const backlog = validateBacklog(plan(ready, other, blocked));
+  const draft = issueDrafts(backlog, ['second', 'second', 'blocked']);
+  assert.equal((draft.match(/^# /gm) ?? []).length, 1);
+  assert.match(draft, /^# Second change/);
+  assert.match(draft, /## Acceptance check/);
+  assert.throws(() => issueDrafts(backlog, ['typo']), /Unknown item/);
 });
 
 test('a lead needs a next check and a blocked item needs a blocker', () => {
