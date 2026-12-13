@@ -14,6 +14,8 @@ Start with the requested repository and its current base revision. Read its cont
 - Compare candidates with recent work and each other. Group a fix, its regression test, and directly affected documentation together. Keep changes separate when each can be reviewed, verified, and reverted independently.
 - Rank by user impact, strength of evidence, effort, and dependencies. Keep uncertain leads as investigations with a next check. Put blocked work behind candidates that can be completed now.
 
+For a monorepo, [match the review and checks to the affected packages](references/review-checks.md#monorepos).
+
 ## Prepare the backlog
 
 For each ready change, give a short title, the evidence and location, the intended behavior, and a concrete acceptance check. Name any dependency or permission needed before work starts. A good item gives a reviewer enough information to reproduce or verify the result.
