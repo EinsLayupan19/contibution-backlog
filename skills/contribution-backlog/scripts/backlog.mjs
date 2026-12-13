@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readJson } from './read-json.mjs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -87,7 +87,7 @@ async function main() {
     options: { issues: { type: 'boolean' } },
   });
   if (!file || (ids.length && !values.issues)) throw new Error('Usage: node backlog.mjs BACKLOG.json [--issues ITEM ...]');
-  const backlog = validateBacklog(JSON.parse(await readFile(file, 'utf8')));
+  const backlog = validateBacklog(await readJson(file));
   console.log(values.issues ? issueDrafts(backlog, ids) : 'Validated ' + backlog.items.length + ' backlog items.');
 }
 

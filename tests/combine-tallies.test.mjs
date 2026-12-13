@@ -17,7 +17,9 @@ function combine(t, one, two) {
     assert.equal(dirname(realpathSync(dir)), parent);
     rmSync(dir, { recursive: true, force: true });
   });
-  for (const [i, entry] of [one, two].entries()) writeFileSync(join(dir, i + '.json'), JSON.stringify(entry));
+  for (const [i, entry] of [one, two].entries()) {
+    writeFileSync(join(dir, i + '.json'), typeof entry === 'string' ? entry : JSON.stringify(entry));
+  }
   return spawnSync(process.execPath, [script, '0.json', '1.json', '--target', '5'], { cwd: dir, encoding: 'utf8' });
 }
 
@@ -48,4 +50,12 @@ test('rejects impossible days, unrecognized time zones and blank reports', (t) =
     assert.equal(result.status, 1);
     assert.match(result.stderr, /1\.json must contain a complete Git tally/);
   }
+});
+
+test('accepts a UTF-8 byte-order mark and names the malformed input', (t) => {
+  const valid = { ...daily, commits: [sha('a')] };
+  assert.equal(combine(t, '\uFEFF' + JSON.stringify(valid), valid).status, 0);
+  const broken = combine(t, valid, '{');
+  assert.equal(broken.status, 1);
+  assert.match(broken.stderr, /Could not read JSON from 1\.json/);
 });

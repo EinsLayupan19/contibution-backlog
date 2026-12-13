@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readJson } from './read-json.mjs';
 import { parseArgs } from 'node:util';
 
 function validCalendarDay(value) {
@@ -29,7 +29,7 @@ async function main() {
   }
 
   const entries = await Promise.all(positionals.map(async (path) => {
-    const report = JSON.parse(await readFile(path, 'utf8'));
+    const report = await readJson(path);
     if (report?.complete !== true || !validTimeZone(report.timeZone)
         || !validCalendarDay(report.date) || !Array.isArray(report.commits)
         || report.commits.some((sha) => !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(sha))) {
