@@ -90,6 +90,22 @@ test('marks shallow history as partial and omits a remaining-work estimate', (t)
   assert.equal(partial.remaining, undefined);
 });
 
+test('returns zero for the current unborn branch in a new repository', (t) => {
+  const { cwd } = init(t);
+  for (const ref of ['main', 'refs/heads/main', 'HEAD']) {
+    const empty = tally(cwd, ['--ref', ref, ...defaults.slice(2), ...day, '--target', '5']);
+    assert.equal(empty.revision, null);
+    assert.equal(empty.complete, true);
+    assert.equal(empty.count, 0);
+    assert.equal(empty.remaining, 5);
+  }
+  const typo = spawnSync(process.execPath, [script, '--ref', 'other', ...defaults.slice(2), ...day], {
+    cwd, encoding: 'utf8',
+  });
+  assert.equal(typo.status, 1);
+  assert.equal(typo.stdout, '');
+});
+
 test('rejects invalid dates and unavailable refs without emitting a tally', (t) => {
   const { cwd, commit } = init(t);
   commit(owner, '2026-12-12T01:00:00Z');

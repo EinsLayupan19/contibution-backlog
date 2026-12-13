@@ -55,6 +55,24 @@ async function matchingCommits(revision, authorEmails, formatter, day) {
   return commits;
 }
 
+async function resolveRevision(ref) {
+  try {
+    const { stdout } = await git('git', ['rev-parse', '--verify', '--end-of-options', ref + '^{commit}']);
+    return stdout.trim();
+  } catch (error) {
+    const unborn = await git('git', ['symbolic-ref', '--quiet', 'HEAD']).catch(() => null);
+    const name = unborn?.stdout.trim();
+    if (!name || !['HEAD', name, name.replace(/^refs\/heads\//, '')].includes(ref)) throw error;
+
+    try {
+      await git('git', ['show-ref', '--verify', '--quiet', name]);
+    } catch (missing) {
+      if (missing.code === 1) return null;
+    }
+    throw error;
+  }
+}
+
 async function main() {
   const { values } = parseArgs({
     options: {
@@ -92,11 +110,10 @@ async function main() {
     throw new Error('--target must be a nonnegative integer');
   }
 
-  const { stdout } = await git('git', ['rev-parse', '--verify', '--end-of-options', ref + '^{commit}']);
-  const revision = stdout.trim();
+  const revision = await resolveRevision(ref);
   const { stdout: shallow } = await git('git', ['rev-parse', '--is-shallow-repository']);
   const complete = shallow.trim() === 'false';
-  const commits = await matchingCommits(revision, authorEmails, formatter, date);
+  const commits = revision ? await matchingCommits(revision, authorEmails, formatter, date) : [];
   const result = { ref, revision, date, timeZone, complete, count: commits.length, commits };
   if (target !== null) {
     result.target = target;
