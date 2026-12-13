@@ -107,7 +107,7 @@ Validate the file with [the backlog helper](skills/contribution-backlog/scripts/
 node /path/to/contribution-backlog/scripts/backlog.mjs backlog.json
 ```
 
-Print Markdown issue drafts locally by adding `--issues` and optional ready item IDs. Review the draft before posting it.
+Print Markdown issue drafts locally by adding `--issues` and optional ready item IDs. Drafts list prerequisite IDs even when you export only one item. Review the draft before posting it.
 
 ## Example backlog item
 

@@ -74,6 +74,7 @@ export function issueDrafts(backlog, selected = []) {
     '',
     'Backlog item: ' + item.id,
     '',
+    ...(item.dependsOn?.length ? ['## Prerequisites', '', ...item.dependsOn.map(id => '- ' + id), ''] : []),
     '## Evidence', '', item.evidence, '',
     '## Scope', '', item.scope, '',
     '## Acceptance check', '', item.acceptance,

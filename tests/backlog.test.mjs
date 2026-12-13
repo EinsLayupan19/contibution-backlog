@@ -41,3 +41,10 @@ test('a lead needs a next check and a blocked item needs a blocker', () => {
   assert.throws(() => validateBacklog(plan({ ...ready, status: 'blocked' })), /identify its blocker/);
   assert.equal(validateBacklog(plan({ ...ready, status: 'blocked', blocker: 'Await fixture data' })).items.length, 1);
 });
+
+test('a selected issue draft lists prerequisites even when those drafts are omitted', () => {
+  const next = { ...ready, id: 'next', title: 'Verify the fix', dependsOn: [ready.id] };
+  const markdown = issueDrafts(validateBacklog(plan(ready, next)), ['next']);
+  assert.match(markdown, /## Prerequisites\n\n- restore-sort/);
+  assert.doesNotMatch(markdown, /^# Restore the selected sort$/m);
+});
