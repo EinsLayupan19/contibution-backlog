@@ -42,5 +42,7 @@ jobs:
           for target in .agents/skills .claude/skills; do
             cmp "$target/contribution-backlog/SKILL.md" "$GITHUB_WORKSPACE/skills/contribution-backlog/SKILL.md"
             node "$target/contribution-backlog/scripts/count-landed.mjs" --help
+            node "$target/contribution-backlog/scripts/backlog.mjs" --help
+            node "$target/contribution-backlog/scripts/combine-tallies.mjs" --help
             test -f "$target/contribution-backlog/references/backlog-handoff.md"
           done
