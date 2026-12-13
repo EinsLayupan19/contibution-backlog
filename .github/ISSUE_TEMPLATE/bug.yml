@@ -1,0 +1,35 @@
+name: Bug report
+description: Report a reproducible issue with Contribution Backlog
+title: "[Bug] "
+body:
+  - type: input
+    id: skill-version
+    attributes:
+      label: Skill version or commit SHA
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent and agent version
+      description: Include the Skills CLI version if installation is affected.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the request or command and a minimal example that can be shared publicly.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the relevant error text or output.
+    validations:
+      required: true
