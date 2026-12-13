@@ -24,6 +24,16 @@ Use the command for your agent, or run the interactive install above to choose f
 
 Open your agent from the project where you installed the skill. The examples below work across these agents.
 
+### Pin an installation
+
+For a shared workflow or a repeatable run, use the full commit SHA of the skill version you reviewed. This example pins an earlier published revision.
+
+```sh
+npx skills add EinsLayupan19/contibution-backlog@129a2a46cd398a2e4e9e46fa3ff4c03304247ec9 --skill contribution-backlog --agent codex
+```
+
+Check the recorded source commit in `skills-lock.json`. Update the pin after reviewing a newer revision. [Skills CLI install reference](https://github.com/vercel-labs/skills/blob/main/docs/commands.md)
+
 ### Manual installation
 
 Download or clone this repository. Copy the entire [`skills/contribution-backlog` folder](skills/contribution-backlog) into the project directory your agent reads.
