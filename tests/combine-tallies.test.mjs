@@ -39,3 +39,13 @@ test('rejects partial histories and inconsistent time zones', (t) => {
   assert.equal(mismatch.status, 1);
   assert.match(mismatch.stderr, /same date and time zone/);
 });
+
+test('rejects impossible days, unrecognized time zones and blank reports', (t) => {
+  const valid = { ...daily, commits: [] };
+  const invalid = [{ ...valid, date: '2026-02-29' }, { ...valid, timeZone: 'Not/AZone' }, null];
+  for (const entry of invalid) {
+    const result = combine(t, valid, entry);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /1\.json must contain a complete Git tally/);
+  }
+});
