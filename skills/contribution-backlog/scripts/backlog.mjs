@@ -96,7 +96,13 @@ async function main() {
   }
   if (!file || (ids.length && !values.issues)) throw new Error(usage);
   const backlog = validateBacklog(await readJson(file));
-  console.log(values.issues ? issueDrafts(backlog, ids) : 'Validated ' + backlog.items.length + ' backlog items.');
+  if (!values.issues) {
+    console.log('Validated ' + backlog.items.length + ' backlog items.');
+    return;
+  }
+  const draft = issueDrafts(backlog, ids);
+  if (draft) console.log(draft);
+  else console.error('No ready backlog items matched the selection.');
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { issueDrafts, validateBacklog } from '../skills/contribution-backlog/scripts/backlog.mjs';
@@ -60,4 +62,13 @@ test('the example handoff validates and can be exported as a draft', async () =>
   const markdown = issueDrafts(example);
   assert.match(markdown, /^# Restore the selected sort after reloading/);
   assert.doesNotMatch(markdown, /## .*Measure export time/);
+});
+
+test('the CLI explains a selection with no ready drafts without emitting Markdown', () => {
+  const script = fileURLToPath(new URL('../skills/contribution-backlog/scripts/backlog.mjs', import.meta.url));
+  const fixture = fileURLToPath(new URL('../skills/contribution-backlog/references/example-backlog.json', import.meta.url));
+  const result = spawnSync(process.execPath, [script, fixture, '--issues', 'measure-export'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /No ready backlog items/);
 });
