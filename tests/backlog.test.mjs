@@ -34,6 +34,9 @@ test('renders only selected ready items as Markdown drafts', () => {
   assert.equal((draft.match(/^# /gm) ?? []).length, 1);
   assert.match(draft, /^# Second change/);
   assert.match(draft, /## Acceptance check/);
+  assert.match(draft, /Repository: example\/app/);
+  assert.match(draft, /Branch: main/);
+  assert.ok(draft.includes('Reviewed revision: ' + base.base));
   assert.throws(() => issueDrafts(backlog, ['typo']), /Unknown item/);
 });
 
