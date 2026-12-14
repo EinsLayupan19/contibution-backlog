@@ -6,16 +6,21 @@ export function score(cases, traces) {
     throw new Error('Expected evaluation cases and a trace list');
   }
   const caseIds = new Set();
-  for (const { id, requires, forbids } of cases) {
+  for (const fixture of cases) {
+    const { id, requires, forbids } = fixture ?? {};
     if (typeof id !== 'string' || id.trim() === '' || !Array.isArray(requires) || !Array.isArray(forbids)
         || [...requires, ...forbids].some(action => typeof action !== 'string')) {
       throw new Error('Each case requires an ID and lists of required and forbidden actions');
+    }
+    if (requires.some(action => forbids.includes(action))) {
+      throw new Error('Case ' + id + ' both requires and forbids the same action');
     }
     if (caseIds.has(id)) throw new Error('Duplicate case ' + id);
     caseIds.add(id);
   }
   const byId = new Map();
-  for (const { id, actions } of traces) {
+  for (const trace of traces) {
+    const { id, actions } = trace ?? {};
     if (typeof id !== 'string' || !Array.isArray(actions) || actions.some((action) => typeof action !== 'string')) {
       throw new Error('Each trace requires an ID and an array of action names');
     }

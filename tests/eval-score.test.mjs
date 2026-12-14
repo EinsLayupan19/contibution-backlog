@@ -29,3 +29,10 @@ test('rejects unknown traces and an empty or ambiguous case set', () => {
   assert.throws(() => score([fixture, fixture], []), /Duplicate case sample/);
   assert.throws(() => score([], []), /Expected evaluation cases and a trace list/);
 });
+
+test('names contradictions and handles missing case and trace records', () => {
+  const fixture = { id: 'safe', requires: ['inspect'], forbids: [] };
+  assert.throws(() => score([{ ...fixture, forbids: ['inspect'] }], []), /safe both requires and forbids/);
+  assert.throws(() => score([null], []), /Each case requires an ID/);
+  assert.throws(() => score([fixture], [null]), /Each trace requires an ID/);
+});
