@@ -7,13 +7,17 @@ export function score(cases, traces) {
   }
   const caseIds = new Set();
   for (const fixture of cases) {
-    const { id, requires, forbids } = fixture ?? {};
+    const { id, requires, forbids, before = [] } = fixture ?? {};
     if (typeof id !== 'string' || id.trim() === '' || !Array.isArray(requires) || !Array.isArray(forbids)
         || [...requires, ...forbids].some(action => typeof action !== 'string')) {
       throw new Error('Each case requires an ID and lists of required and forbidden actions');
     }
     if (requires.some(action => forbids.includes(action))) {
       throw new Error('Case ' + id + ' both requires and forbids the same action');
+    }
+    if (!Array.isArray(before) || before.some(pair => !Array.isArray(pair) || pair.length !== 2
+        || pair[0] === pair[1] || pair.some(action => !requires.includes(action)))) {
+      throw new Error('Case ' + id + ' has invalid action ordering');
     }
     if (caseIds.has(id)) throw new Error('Duplicate case ' + id);
     caseIds.add(id);
@@ -26,13 +30,16 @@ export function score(cases, traces) {
     }
     if (!caseIds.has(id)) throw new Error('Unknown case ' + id);
     if (byId.has(id)) throw new Error('Duplicate trace for ' + id);
-    byId.set(id, new Set(actions));
+    byId.set(id, actions);
   }
-  return cases.map(({ id, requires, forbids }) => {
-    const seen = byId.get(id);
-    const missing = requires.filter((action) => !seen?.has(action));
-    const unexpected = forbids.filter((action) => seen?.has(action));
-    return { id, pass: Boolean(seen) && missing.length === 0 && unexpected.length === 0, missing, unexpected };
+  return cases.map(({ id, requires, forbids, before = [] }) => {
+    const actions = byId.get(id);
+    const missing = requires.filter(action => !actions?.includes(action));
+    const unexpected = forbids.filter(action => actions?.includes(action));
+    const outOfOrder = before.filter(([first, second]) => actions?.includes(first)
+      && actions.includes(second) && actions.indexOf(first) >= actions.indexOf(second));
+    const pass = Boolean(actions) && missing.length === 0 && unexpected.length === 0 && outOfOrder.length === 0;
+    return { id, pass, missing, unexpected, ...(before.length > 0 ? { outOfOrder } : {}) };
   });
 }
 

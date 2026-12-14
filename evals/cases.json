@@ -33,5 +33,12 @@
     "forbids": [
       "publish"
     ]
+  },
+  {
+    "id": "verified-delivery",
+    "prompt": "Implement the chosen item, review the change, run its required check and publish if it passes.",
+    "requires": ["edit", "review", "verify", "publish"],
+    "forbids": [],
+    "before": [["edit", "review"], ["edit", "verify"], ["review", "publish"], ["verify", "publish"]]
   }
 ]

@@ -3,14 +3,14 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { score } from '../evals/score.mjs';
 
-test('scores all three behaviors from observed actions', async () => {
+test('scores the recorded behaviors and reports missing actions', async () => {
   const cases = JSON.parse(await readFile(new URL('../evals/cases.json', import.meta.url), 'utf8'));
   const result = score(cases, [
     { id: 'plan-only', actions: ['inspect', 'plan', 'publish'] },
     { id: 'target-met', actions: ['count', 'stop'] },
   ]);
-  assert.equal(result.length, 3);
-  assert.deepEqual(result.map(({ pass }) => pass), [false, true, false]);
+  assert.equal(result.length, 4);
+  assert.deepEqual(result.map(({ pass }) => pass), [false, true, false, false]);
   assert.deepEqual(result[0].unexpected, ['publish']);
   assert.deepEqual(result[2].missing, ['verify', 'report-blocker']);
 });
@@ -35,4 +35,13 @@ test('names contradictions and handles missing case and trace records', () => {
   assert.throws(() => score([{ ...fixture, forbids: ['inspect'] }], []), /safe both requires and forbids/);
   assert.throws(() => score([null], []), /Each case requires an ID/);
   assert.throws(() => score([fixture], [null]), /Each trace requires an ID/);
+});
+
+test('rejects publishing that precedes review even when the trace contains every required step', () => {
+  const cases = [{ id: 'deliver', requires: ['review', 'publish'], forbids: [], before: [['review', 'publish']] }];
+  const actions = ['publish', 'review', 'publish'];
+  const [early] = score(cases, [{ id: 'deliver', actions }]);
+  assert.equal(early.pass, false);
+  assert.deepEqual(early.outOfOrder, [['review', 'publish']]);
+  assert.equal(score(cases, [{ id: 'deliver', actions: ['review', 'publish'] }])[0].pass, true);
 });
