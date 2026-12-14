@@ -18,7 +18,7 @@ function combine(t, one, two) {
     rmSync(dir, { recursive: true, force: true });
   });
   for (const [i, entry] of [one, two].entries()) {
-    writeFileSync(join(dir, i + '.json'), typeof entry === 'string' ? entry : JSON.stringify(entry));
+    writeFileSync(join(dir, i + '.json'), typeof entry === 'string' || Buffer.isBuffer(entry) ? entry : JSON.stringify(entry));
   }
   return spawnSync(process.execPath, [script, '0.json', '1.json', '--target', '5'], { cwd: dir, encoding: 'utf8' });
 }
@@ -69,4 +69,12 @@ test('both optional backlog tools describe their command line without input', ()
       assert.match(result.stdout, /^Usage:/);
     }
   }
+});
+
+test('combines a UTF-16LE JSON file saved with a byte-order mark', (t) => {
+  const complete = { ...daily, commits: [sha('c')] };
+  const powershell = Buffer.from('\uFEFF' + JSON.stringify(complete), 'utf16le');
+  const result = combine(t, powershell, complete);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).count, 1);
 });
