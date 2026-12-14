@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readJson } from '../skills/contribution-backlog/scripts/read-json.mjs';
 import { pathToFileURL } from 'node:url';
 
 export function score(cases, traces) {
@@ -45,9 +45,9 @@ export function score(cases, traces) {
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   try {
-    const [casesFile, tracesFile] = process.argv.slice(2);
-    if (!casesFile || !tracesFile) throw new Error('Usage: node evals/score.mjs CASES.json TRACES.json');
-    const [cases, traces] = await Promise.all([casesFile, tracesFile].map(async file => JSON.parse(await readFile(file, 'utf8'))));
+    const files = process.argv.slice(2);
+    if (files.length !== 2) throw new Error('Usage: node evals/score.mjs CASES.json TRACES.json');
+    const [cases, traces] = await Promise.all(files.map(readJson));
     const result = score(cases, traces);
     console.log(JSON.stringify(result, null, 2));
     process.exitCode = result.every(({ pass }) => pass) ? 0 : 1;

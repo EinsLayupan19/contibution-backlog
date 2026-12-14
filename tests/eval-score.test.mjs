@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, readFile, rmdir, unlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { score } from '../evals/score.mjs';
 
@@ -44,4 +48,24 @@ test('rejects publishing that precedes review even when the trace contains every
   assert.equal(early.pass, false);
   assert.deepEqual(early.outOfOrder, [['review', 'publish']]);
   assert.equal(score(cases, [{ id: 'deliver', actions: ['review', 'publish'] }])[0].pass, true);
+});
+
+test('the scoring CLI reads PowerShell JSON and rejects extra inputs', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'behavior-trace-'));
+  const cases = join(directory, 'cases.json');
+  const traces = join(directory, 'traces.json');
+  t.after(async () => {
+    await Promise.allSettled([unlink(cases), unlink(traces)]);
+    await rmdir(directory);
+  });
+  await writeFile(cases, JSON.stringify([{ id: 'sample', requires: ['review'], forbids: [] }]));
+  const saved = JSON.stringify([{ id: 'sample', actions: ['review'] }]);
+  await writeFile(traces, Buffer.from('\uFEFF' + saved, 'utf16le'));
+  const script = fileURLToPath(new URL('../evals/score.mjs', import.meta.url));
+  const valid = spawnSync(process.execPath, [script, cases, traces], { encoding: 'utf8' });
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.equal(JSON.parse(valid.stdout)[0].pass, true);
+  const extra = spawnSync(process.execPath, [script, cases, traces, 'other.json'], { encoding: 'utf8' });
+  assert.equal(extra.status, 1);
+  assert.match(extra.stderr, /Usage:/);
 });
