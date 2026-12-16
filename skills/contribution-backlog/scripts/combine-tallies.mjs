@@ -7,13 +7,12 @@ function validCalendarDay(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-function validTimeZone(value) {
-  if (typeof value !== 'string' || value.length === 0) return false;
+function canonicalTimeZone(value) {
+  if (typeof value !== 'string' || value.length === 0) return null;
   try {
-    new Intl.DateTimeFormat('en', { timeZone: value });
-    return true;
+    return new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions().timeZone;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -34,12 +33,13 @@ async function main() {
 
   const entries = await Promise.all(positionals.map(async (path) => {
     const report = await readJson(path);
-    if (report?.complete !== true || !validTimeZone(report.timeZone)
+    const timeZone = canonicalTimeZone(report?.timeZone);
+    if (report?.complete !== true || !timeZone
         || !validCalendarDay(report.date) || !Array.isArray(report.commits)
         || report.commits.some((sha) => !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(sha))) {
       throw new Error(path + ' must contain a complete Git tally');
     }
-    return { path, date: report.date, timeZone: report.timeZone, commits: new Set(report.commits.map(sha => sha.toLowerCase())) };
+    return { path, date: report.date, timeZone, commits: new Set(report.commits.map(sha => sha.toLowerCase())) };
   }));
   const { date, timeZone } = entries[0];
   if (entries.some((entry) => entry.date !== date || entry.timeZone !== timeZone)) {

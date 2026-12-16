@@ -88,3 +88,10 @@ test('accepts big-endian UTF-16 and rejects invalid UTF-8 bytes', (t) => {
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /Could not read JSON from 1\.json/);
 });
+
+test('combines time zone names with different capitalization', (t) => {
+  const first = { ...daily, commits: [] };
+  const result = combine(t, first, { ...first, timeZone: 'asia/manila' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).timeZone, 'Asia/Manila');
+});
