@@ -102,3 +102,16 @@ test('rejects commit IDs stored as arrays rather than coercing them', (t) => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /1\.json must contain a complete Git tally/);
 });
+
+test('combines legacy and explicit non-merge tallies but rejects mixed merge policies', (t) => {
+  const legacy = { ...daily, commits: [sha('a')] };
+  const inclusive = { ...legacy, includeMerges: true };
+  const compatible = combine(t, legacy, { ...legacy, includeMerges: false });
+  assert.equal(compatible.status, 0, compatible.stderr);
+  const mismatch = combine(t, legacy, inclusive);
+  assert.equal(mismatch.status, 1);
+  assert.match(mismatch.stderr, /same merge policy/);
+  const merged = combine(t, inclusive, inclusive);
+  assert.equal(merged.status, 0, merged.stderr);
+  assert.equal(JSON.parse(merged.stdout).includeMerges, true);
+});

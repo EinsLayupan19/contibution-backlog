@@ -34,16 +34,21 @@ async function main() {
   const entries = await Promise.all(positionals.map(async (path) => {
     const report = await readJson(path);
     const timeZone = canonicalTimeZone(report?.timeZone);
+    const includeMerges = report?.includeMerges === undefined ? false : report.includeMerges;
     if (report?.complete !== true || !timeZone
-        || !validCalendarDay(report.date) || !Array.isArray(report.commits)
+        || !validCalendarDay(report.date) || !Array.isArray(report.commits) || typeof includeMerges !== 'boolean'
         || report.commits.some((sha) => typeof sha !== 'string' || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(sha))) {
       throw new Error(path + ' must contain a complete Git tally');
     }
-    return { path, date: report.date, timeZone, commits: new Set(report.commits.map(sha => sha.toLowerCase())) };
+    return { path, date: report.date, timeZone, includeMerges, commits: new Set(report.commits.map(sha => sha.toLowerCase())) };
   }));
-  const { date, timeZone } = entries[0];
+  const { date, timeZone, includeMerges } = entries[0];
   if (entries.some((entry) => entry.date !== date || entry.timeZone !== timeZone)) {
     throw new Error('Tallies must use the same date and time zone');
+  }
+
+  if (entries.some(entry => entry.includeMerges !== includeMerges)) {
+    throw new Error('Tallies must use the same merge policy');
   }
 
   const commits = [...new Set(entries.flatMap((entry) => [...entry.commits]))];
@@ -51,6 +56,7 @@ async function main() {
     date, timeZone, count: commits.length, commits,
     sources: entries.map(({ path, commits }) => ({ path, count: commits.size })),
   };
+  if (includeMerges) result.includeMerges = true;
   if (target !== null) {
     result.target = target;
     result.remaining = Math.max(0, target - result.count);

@@ -130,6 +130,7 @@ async function main() {
   const complete = shallow.trim() === 'false';
   const commits = revision ? await matchingCommits(revision, authorEmails, formatter, date, { cwd, includeMerges: values['include-merges'], mailmap: values.mailmap }) : [];
   const result = { ref, revision, date, timeZone, complete, count: commits.length, commits: commits.map(({ sha }) => sha) };
+  if (values['include-merges']) result.includeMerges = true;
   if (values.details) result.details = commits;
   if (target !== null) {
     result.target = target;
