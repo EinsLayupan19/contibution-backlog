@@ -78,3 +78,13 @@ test('combines a UTF-16LE JSON file saved with a byte-order mark', (t) => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).count, 1);
 });
+
+test('accepts big-endian UTF-16 and rejects invalid UTF-8 bytes', (t) => {
+  const valid = { ...daily, commits: [] };
+  const bigEndian = Buffer.from('\uFEFF' + JSON.stringify(valid), 'utf16le').swap16();
+  assert.equal(combine(t, valid, bigEndian).status, 0);
+  const corrupt = Buffer.concat([Buffer.from('{"note":"'), Buffer.from([255]), Buffer.from('"}')]);
+  const bad = combine(t, valid, corrupt);
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /Could not read JSON from 1\.json/);
+});
