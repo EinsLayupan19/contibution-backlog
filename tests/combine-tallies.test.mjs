@@ -95,3 +95,10 @@ test('combines time zone names with different capitalization', (t) => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).timeZone, 'Asia/Manila');
 });
+
+test('rejects commit IDs stored as arrays rather than coercing them', (t) => {
+  const valid = { ...daily, commits: [sha('a')] };
+  const result = combine(t, valid, { ...daily, commits: [[sha('a')]] });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /1\.json must contain a complete Git tally/);
+});

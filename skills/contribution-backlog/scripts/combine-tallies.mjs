@@ -36,7 +36,7 @@ async function main() {
     const timeZone = canonicalTimeZone(report?.timeZone);
     if (report?.complete !== true || !timeZone
         || !validCalendarDay(report.date) || !Array.isArray(report.commits)
-        || report.commits.some((sha) => !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(sha))) {
+        || report.commits.some((sha) => typeof sha !== 'string' || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(sha))) {
       throw new Error(path + ' must contain a complete Git tally');
     }
     return { path, date: report.date, timeZone, commits: new Set(report.commits.map(sha => sha.toLowerCase())) };
