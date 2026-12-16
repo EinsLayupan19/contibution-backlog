@@ -104,6 +104,10 @@ async function main() {
   const draft = issueDrafts(backlog, ids);
   if (draft) console.log(draft);
   else console.error('No ready backlog items matched the selection.');
+
+  const selected = new Set(ids);
+  const skipped = backlog.items.filter(item => selected.has(item.id) && item.status !== 'ready');
+  for (const { id, status } of skipped) console.error('Skipped ' + id + ' (' + status + ').');
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

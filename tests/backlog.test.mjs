@@ -73,6 +73,20 @@ test('the CLI explains a selection with no ready drafts without emitting Markdow
   assert.match(result.stderr, /No ready backlog items/);
 });
 
+
+test('reports skipped draft IDs on stderr while keeping ready Markdown on stdout', () => {
+  const script = fileURLToPath(new URL('../skills/contribution-backlog/scripts/backlog.mjs', import.meta.url));
+  const fixture = fileURLToPath(new URL('../skills/contribution-backlog/references/example-backlog.json', import.meta.url));
+  const result = spawnSync(process.execPath, [
+    script, fixture, '--issues', 'restore-sort', 'measure-export', 'confirm-sharing',
+  ], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^# Restore the selected sort/);
+  assert.doesNotMatch(result.stdout, /Skipped|measure-export|confirm-sharing/);
+  assert.match(result.stderr, /Skipped measure-export \(investigation\)/);
+  assert.match(result.stderr, /Skipped confirm-sharing \(blocked\)/);
+});
+
 test('keeps repository and branch metadata on separate single lines', () => {
   const meta = { ...plan(ready), repository: '  example/app\n archived label  ', branch: ' main\r\n preview  ' };
   const draft = issueDrafts(validateBacklog(meta));

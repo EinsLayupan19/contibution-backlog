@@ -107,7 +107,7 @@ Start from the [example backlog](skills/contribution-backlog/references/example-
 node /path/to/contribution-backlog/scripts/backlog.mjs backlog.json
 ```
 
-Print Markdown issue drafts locally by adding `--issues` and optional ready item IDs. Drafts list prerequisite IDs even when you export only one item. Review the draft before posting it.
+Print Markdown issue drafts locally by adding `--issues` and optional ready item IDs. Drafts list prerequisite IDs even when you export only one item. The helper reports any explicitly selected items that are still blocked or under investigation on standard error, leaving standard output ready to save as Markdown. Review the draft before posting it.
 
 ## Example backlog item
 
