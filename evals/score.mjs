@@ -1,6 +1,8 @@
 import { readJson } from '../skills/contribution-backlog/scripts/read-json.mjs';
 import { pathToFileURL } from 'node:url';
 
+const isActionName = action => typeof action === 'string' && action.trim() !== '';
+
 function isOrderPossible(actions, order) {
   const remaining = new Set(actions);
   while (remaining.size) {
@@ -19,8 +21,11 @@ export function score(cases, traces) {
   for (const fixture of cases) {
     const { id, requires, forbids, before = [] } = fixture ?? {};
     if (typeof id !== 'string' || id.trim() === '' || !Array.isArray(requires) || !Array.isArray(forbids)
-        || [...requires, ...forbids].some(action => typeof action !== 'string')) {
+        || [...requires, ...forbids].some(action => !isActionName(action))) {
       throw new Error('Each case requires an ID and lists of required and forbidden actions');
+    }
+    if (new Set(requires).size !== requires.length || new Set(forbids).size !== forbids.length) {
+      throw new Error('Case ' + id + ' repeats an action in a constraint list');
     }
     if (requires.some(action => forbids.includes(action))) {
       throw new Error('Case ' + id + ' both requires and forbids the same action');
@@ -36,7 +41,7 @@ export function score(cases, traces) {
   const byId = new Map();
   for (const trace of traces) {
     const { id, actions } = trace ?? {};
-    if (typeof id !== 'string' || !Array.isArray(actions) || actions.some((action) => typeof action !== 'string')) {
+    if (typeof id !== 'string' || !Array.isArray(actions) || actions.some(action => !isActionName(action))) {
       throw new Error('Each trace requires an ID and an array of action names');
     }
     if (!caseIds.has(id)) throw new Error('Unknown case ' + id);

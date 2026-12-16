@@ -77,3 +77,11 @@ test('identifies an action order that cannot be satisfied', () => {
   };
   assert.throws(() => score([fixture], []), /delivery has cyclic action ordering/);
 });
+
+test('rejects blank action names and repeated constraints while accepting repeated observed actions', () => {
+  const fixture = { id: 'example', requires: ['inspect'], forbids: ['publish'] };
+  assert.throws(() => score([{ ...fixture, requires: [' '] }], []), /required and forbidden actions/);
+  assert.throws(() => score([{ ...fixture, forbids: ['publish', 'publish'] }], []), /repeats an action/);
+  assert.throws(() => score([fixture], [{ id: 'example', actions: [''] }]), /action names/);
+  assert.equal(score([fixture], [{ id: 'example', actions: ['inspect', 'inspect'] }])[0].pass, true);
+});
