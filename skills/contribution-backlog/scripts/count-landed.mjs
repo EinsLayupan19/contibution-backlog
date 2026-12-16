@@ -86,7 +86,7 @@ async function main() {
       'time-zone': { type: 'string' },
       date: { type: 'string' },
       target: { type: 'string' },
-      help: { type: 'boolean' },
+      help: { type: 'boolean', short: 'h' },
     },
   });
 

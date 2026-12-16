@@ -193,3 +193,11 @@ test('returns full 64-character commit IDs for a SHA-256 repository', (t) => {
   assert.equal(report.revision, sha);
   assert.deepEqual(report.commits, [sha]);
 });
+
+test('prints commit tally help with either common flag', () => {
+  for (const flag of ['-h', '--help']) {
+    const result = spawnSync(process.execPath, [script, flag], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /--author-email/);
+  }
+});
