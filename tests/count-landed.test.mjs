@@ -11,7 +11,7 @@ const owner = 'owner@example.test';
 const defaults = ['--ref', 'main', '--author-email', owner, '--time-zone', 'Asia/Manila'];
 const day = ['--date', '2026-12-12'];
 
-function init(t) {
+function init(t, objectFormat) {
   const root = realpathSync(tmpdir());
   const cwd = mkdtempSync(join(root, 'contribution-backlog-test-'));
   t.after(() => {
@@ -26,7 +26,7 @@ function init(t) {
     ...args,
   ], { cwd, env: { ...process.env, ...extraEnv }, encoding: 'utf8' }).trim();
 
-  git(['init', '--quiet', '--initial-branch=main']);
+  git(['init', '--quiet', '--initial-branch=main', ...(objectFormat ? ['--object-format=' + objectFormat] : [])]);
   const commit = (email, date, committerDate = date) => {
     git(['commit', '--quiet', '--allow-empty', '-m', 'Test data'], {
       GIT_AUTHOR_NAME: 'Fixture Author',
@@ -183,4 +183,13 @@ test('reads commit history without substituting local replacement objects', (t) 
   git(['replace', landed, changed]);
   assert.equal(git(['log', '-1', '--format=%ae', 'main']), 'different@example.test');
   assert.deepEqual(tally(cwd, [...defaults, ...day]).commits, [landed]);
+});
+
+test('returns full 64-character commit IDs for a SHA-256 repository', (t) => {
+  const { cwd, commit } = init(t, 'sha256');
+  const sha = commit(owner, '2026-12-12T01:00:00Z');
+  assert.equal(sha.length, 64);
+  const report = tally(cwd, [...defaults, ...day, '--expect-sha', sha]);
+  assert.equal(report.revision, sha);
+  assert.deepEqual(report.commits, [sha]);
 });
