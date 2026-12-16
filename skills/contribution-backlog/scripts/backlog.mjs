@@ -69,12 +69,13 @@ export function issueDrafts(backlog, selected = []) {
     if (!known.has(id)) throw new Error('Unknown item ' + id);
   }
   const ready = backlog.items.filter(item => item.status === 'ready' && (!wanted.size || wanted.has(item.id)));
+  const oneLine = (value) => value.trim().replace(/\s+/g, ' ');
   return ready.map((item) => [
-    '# ' + item.title.replace(/\s+/g, ' '),
+    '# ' + oneLine(item.title),
     '',
     'Backlog item: ' + item.id,
-    'Repository: ' + backlog.repository,
-    'Branch: ' + backlog.branch,
+    'Repository: ' + oneLine(backlog.repository),
+    'Branch: ' + oneLine(backlog.branch),
     'Reviewed revision: ' + backlog.base,
     '',
     ...(item.dependsOn?.length ? ['## Prerequisites', '', ...item.dependsOn.map(id => '- ' + id), ''] : []),

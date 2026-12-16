@@ -72,3 +72,10 @@ test('the CLI explains a selection with no ready drafts without emitting Markdow
   assert.equal(result.stdout, '');
   assert.match(result.stderr, /No ready backlog items/);
 });
+
+test('keeps repository and branch metadata on separate single lines', () => {
+  const meta = { ...plan(ready), repository: '  example/app\n archived label  ', branch: ' main\r\n preview  ' };
+  const draft = issueDrafts(validateBacklog(meta));
+  assert.match(draft, /^Repository: example\/app archived label$/m);
+  assert.match(draft, /^Branch: main preview$/m);
+});
