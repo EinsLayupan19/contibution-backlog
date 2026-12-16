@@ -69,3 +69,11 @@ test('the scoring CLI reads PowerShell JSON and rejects extra inputs', async (t)
   assert.equal(extra.status, 1);
   assert.match(extra.stderr, /Usage:/);
 });
+
+test('identifies an action order that cannot be satisfied', () => {
+  const fixture = {
+    id: 'delivery', requires: ['edit', 'review', 'verify'], forbids: [],
+    before: [['edit', 'review'], ['review', 'verify'], ['verify', 'edit']],
+  };
+  assert.throws(() => score([fixture], []), /delivery has cyclic action ordering/);
+});

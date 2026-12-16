@@ -1,6 +1,16 @@
 import { readJson } from '../skills/contribution-backlog/scripts/read-json.mjs';
 import { pathToFileURL } from 'node:url';
 
+function isOrderPossible(actions, order) {
+  const remaining = new Set(actions);
+  while (remaining.size) {
+    const first = [...remaining].find(action => !order.some(([from, to]) => to === action && remaining.has(from)));
+    if (first === undefined) return false;
+    remaining.delete(first);
+  }
+  return true;
+}
+
 export function score(cases, traces) {
   if (!Array.isArray(cases) || cases.length === 0 || !Array.isArray(traces)) {
     throw new Error('Expected evaluation cases and a trace list');
@@ -19,6 +29,7 @@ export function score(cases, traces) {
         || pair[0] === pair[1] || pair.some(action => !requires.includes(action)))) {
       throw new Error('Case ' + id + ' has invalid action ordering');
     }
+    if (!isOrderPossible(requires, before)) throw new Error('Case ' + id + ' has cyclic action ordering');
     if (caseIds.has(id)) throw new Error('Duplicate case ' + id);
     caseIds.add(id);
   }
