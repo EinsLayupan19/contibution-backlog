@@ -173,3 +173,14 @@ test('rejects invalid dates and unavailable refs without emitting a tally', (t) 
     assert.match(result.stderr, error);
   }
 });
+
+test('reads commit history without substituting local replacement objects', (t) => {
+  const { cwd, git, commit } = init(t);
+  const landed = commit(owner, '2026-12-12T01:00:00Z');
+  git(['switch', '--quiet', '--orphan', 'replacement']);
+  const changed = commit('different@example.test', '2026-12-12T04:00:00Z');
+  git(['switch', '--quiet', 'main']);
+  git(['replace', landed, changed]);
+  assert.equal(git(['log', '-1', '--format=%ae', 'main']), 'different@example.test');
+  assert.deepEqual(tally(cwd, [...defaults, ...day]).commits, [landed]);
+});

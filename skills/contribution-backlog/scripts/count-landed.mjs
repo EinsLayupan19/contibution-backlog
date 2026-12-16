@@ -27,7 +27,7 @@ function dayOf(formatter, date) {
 
 async function matchingCommits(revision, authorEmails, formatter, day, { cwd, includeMerges, mailmap }) {
   const log = spawn('git', [
-    'log', ...(includeMerges ? [] : ['--no-merges']), '--no-notes', '--no-show-signature',
+    '--no-replace-objects', 'log', ...(includeMerges ? [] : ['--no-merges']), '--no-notes', '--no-show-signature',
     mailmap ? '--format=%H%x09%aE%x09%aI' : '--format=%H%x09%ae%x09%aI', revision, '--',
   ], { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
   let errorText = '';
@@ -57,7 +57,7 @@ async function matchingCommits(revision, authorEmails, formatter, day, { cwd, in
 
 async function resolveRevision(ref, options) {
   try {
-    const { stdout } = await git('git', ['rev-parse', '--verify', '--end-of-options', ref + '^{commit}'], options);
+    const { stdout } = await git('git', ['--no-replace-objects', 'rev-parse', '--verify', '--end-of-options', ref + '^{commit}'], options);
     return stdout.trim();
   } catch (error) {
     const unborn = await git('git', ['symbolic-ref', '--quiet', 'HEAD'], options).catch(() => null);
