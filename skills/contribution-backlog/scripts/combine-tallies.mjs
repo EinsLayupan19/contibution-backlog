@@ -53,7 +53,7 @@ async function main() {
 
   const commits = [...new Set(entries.flatMap((entry) => [...entry.commits]))];
   const result = {
-    date, timeZone, count: commits.length, commits,
+    date, timeZone, complete: true, count: commits.length, commits,
     sources: entries.map(({ path, commits }) => ({ path, count: commits.size })),
   };
   if (includeMerges) result.includeMerges = true;

@@ -32,6 +32,20 @@ test('deduplicates shared commits across complete repository tallies', (t) => {
   assert.deepEqual(report.sources.map(source => source.count), [2, 2]);
 });
 
+test('accepts a saved combined report and deduplicates overlapping commits', (t) => {
+  const first = { ...daily, commits: [sha('a'), sha('b')] };
+  const second = { ...daily, commits: [sha('b'), sha('c')] };
+  const initial = combine(t, first, second);
+  assert.equal(initial.status, 0, initial.stderr);
+  assert.equal(JSON.parse(initial.stdout).complete, true);
+
+  const rolledUp = combine(t, initial.stdout, { ...daily, commits: [sha('c'), sha('d')] });
+  assert.equal(rolledUp.status, 0, rolledUp.stderr);
+  const report = JSON.parse(rolledUp.stdout);
+  assert.deepEqual(report.commits, ['a', 'b', 'c', 'd'].map(sha));
+  assert.equal(report.remaining, 1);
+});
+
 test('rejects partial histories and inconsistent time zones', (t) => {
   const complete = { ...daily, commits: [sha('a')] };
   const partial = combine(t, complete, { ...complete, complete: false });
