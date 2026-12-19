@@ -1,4 +1,5 @@
 import { readJson } from './read-json.mjs';
+import { stdin } from 'node:process';
 import { parseArgs } from 'node:util';
 
 function validCalendarDay(value) {
@@ -22,17 +23,18 @@ async function main() {
     options: { target: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
   });
   if (values.help) {
-    console.log('Usage: node combine-tallies.mjs TALLY.json [TALLY.json ...] [--target COUNT]');
+    console.log('Usage: node combine-tallies.mjs TALLY.json [TALLY.json ...] [--target COUNT]\nUse - once to read a tally from standard input.');
     return;
   }
   if (positionals.length === 0) throw new Error('Provide one or more JSON tally files.');
+  if (positionals.filter(path => path === '-').length > 1) throw new Error('Use - only once for standard input.');
   const target = values.target === undefined ? null : Number(values.target);
   if (target !== null && (!/^\d+$/.test(values.target) || !Number.isSafeInteger(target))) {
     throw new Error('--target must be a nonnegative integer');
   }
 
   const entries = await Promise.all(positionals.map(async (path) => {
-    const report = await readJson(path);
+    const report = await readJson(path, { input: path === '-' ? stdin : undefined });
     const timeZone = canonicalTimeZone(report?.timeZone);
     const includeMerges = report?.includeMerges === undefined ? false : report.includeMerges;
     if (report?.complete !== true || !timeZone

@@ -10,7 +10,7 @@ const script = fileURLToPath(new URL('../skills/contribution-backlog/scripts/com
 const daily = { complete: true, date: '2026-12-13', timeZone: 'Asia/Manila' };
 const sha = (digit) => digit.repeat(40);
 
-function combine(t, one, two) {
+function combine(t, one, two, useStdin = false) {
   const parent = realpathSync(tmpdir());
   const dir = mkdtempSync(join(parent, 'combine-tallies-test-'));
   t.after(() => {
@@ -20,7 +20,9 @@ function combine(t, one, two) {
   for (const [i, entry] of [one, two].entries()) {
     writeFileSync(join(dir, i + '.json'), typeof entry === 'string' || Buffer.isBuffer(entry) ? entry : JSON.stringify(entry));
   }
-  return spawnSync(process.execPath, [script, '0.json', '1.json', '--target', '5'], { cwd: dir, encoding: 'utf8' });
+  return spawnSync(process.execPath, [script, '0.json', useStdin ? '-' : '1.json', '--target', '5'], {
+    cwd: dir, encoding: 'utf8', input: useStdin ? JSON.stringify(two) : undefined,
+  });
 }
 
 test('deduplicates shared commits across complete repository tallies', (t) => {
@@ -44,6 +46,17 @@ test('accepts a saved combined report and deduplicates overlapping commits', (t)
   const report = JSON.parse(rolledUp.stdout);
   assert.deepEqual(report.commits, ['a', 'b', 'c', 'd'].map(sha));
   assert.equal(report.remaining, 1);
+});
+
+test('combines a piped report and rejects reusing standard input', (t) => {
+  const saved = { ...daily, commits: [sha('a'), sha('b')] };
+  const piped = { ...daily, commits: [sha('b'), sha('c')] };
+  const result = combine(t, saved, piped, true);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).commits, [sha('a'), sha('b'), sha('c')]);
+  const stdinTwice = spawnSync(process.execPath, [script, '-', '-'], { input: '{}', encoding: 'utf8' });
+  assert.equal(stdinTwice.status, 1);
+  assert.match(stdinTwice.stderr, /only once/);
 });
 
 test('rejects partial histories and inconsistent time zones', (t) => {

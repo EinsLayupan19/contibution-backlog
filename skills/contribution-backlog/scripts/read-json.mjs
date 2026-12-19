@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
+import { buffer } from 'node:stream/consumers';
 
-export async function readJson(path) {
+export async function readJson(path, { input } = {}) {
   try {
-    const bytes = await readFile(path);
+    const bytes = input ? await buffer(input) : await readFile(path);
     let encoding = 'utf-8';
     if (bytes[0] === 0xff && bytes[1] === 0xfe) encoding = 'utf-16le';
     if (bytes[0] === 0xfe && bytes[1] === 0xff) encoding = 'utf-16be';
