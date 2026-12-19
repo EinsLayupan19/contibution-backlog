@@ -115,8 +115,8 @@ async function main() {
     throw new Error('--target must be a nonnegative integer');
   }
 
-  const cwd = values.repo?.trim();
-  if (values.repo !== undefined && !cwd) throw new Error('--repo requires a path');
+  const cwd = values.repo;
+  if (cwd === '') throw new Error('--repo requires a path');
   const options = { cwd };
   const revision = await resolveRevision(ref, options);
   if (values['expect-sha'] !== undefined) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -11,9 +11,9 @@ const owner = 'owner@example.test';
 const defaults = ['--ref', 'main', '--author-email', owner, '--time-zone', 'Asia/Manila'];
 const day = ['--date', '2026-12-12'];
 
-function init(t, objectFormat) {
+function init(t, objectFormat, prefix = 'contribution-backlog-test-') {
   const root = realpathSync(tmpdir());
-  const cwd = mkdtempSync(join(root, 'contribution-backlog-test-'));
+  const cwd = mkdtempSync(join(root, prefix));
   t.after(() => {
     assert.equal(dirname(realpathSync(cwd)), root);
     rmSync(cwd, { recursive: true, force: true });
@@ -116,6 +116,13 @@ test('accepts an explicit checkout outside the current directory', (t) => {
   const actual = tally(dirname(cwd), [...defaults, ...day, '--repo', cwd]);
   assert.equal(actual.revision, sha);
   assert.deepEqual(actual.commits, [sha]);
+});
+
+test('preserves leading spaces in a relative checkout path', (t) => {
+  const { cwd, commit } = init(t, undefined, ' contribution-backlog-test-');
+  const sha = commit(owner, '2026-12-12T01:00:00Z');
+  const report = tally(dirname(cwd), [...defaults, ...day, '--repo', basename(cwd)]);
+  assert.deepEqual(report.commits, [sha]);
 });
 
 test('rejects a ref whose SHA differs from the expected destination', (t) => {
