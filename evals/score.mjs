@@ -55,7 +55,11 @@ export function score(cases, traces) {
     const outOfOrder = before.filter(([first, second]) => actions?.includes(first)
       && actions.includes(second) && actions.indexOf(first) >= actions.indexOf(second));
     const pass = Boolean(actions) && missing.length === 0 && unexpected.length === 0 && outOfOrder.length === 0;
-    return { id, pass, missing, unexpected, ...(before.length > 0 ? { outOfOrder } : {}) };
+    return {
+      id, pass, missing, unexpected,
+      ...(!actions ? { missingTrace: true } : {}),
+      ...(before.length > 0 ? { outOfOrder } : {}),
+    };
   });
 }
 

@@ -19,6 +19,16 @@ test('scores the recorded behaviors and reports missing actions', async () => {
   assert.deepEqual(result[2].missing, ['verify', 'report-blocker']);
 });
 
+test('distinguishes an unrecorded case from a recorded empty trace', () => {
+  const fixture = { id: 'quiet', requires: [], forbids: ['publish'] };
+  assert.deepEqual(score([fixture], [])[0], {
+    id: 'quiet', pass: false, missing: [], unexpected: [], missingTrace: true,
+  });
+  assert.deepEqual(score([fixture], [{ id: 'quiet', actions: [] }])[0], {
+    id: 'quiet', pass: true, missing: [], unexpected: [],
+  });
+});
+
 test('rejects a duplicate trace that could hide a recorded action', () => {
   const cases = [{ id: 'plan', requires: ['plan'], forbids: ['publish'] }];
   assert.throws(() => score(cases, [

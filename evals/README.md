@@ -6,4 +6,4 @@ Run the skill in an isolated repository fixture for each prompt in [cases.json](
 node evals/score.mjs evals/cases.json traces.json
 ```
 
-The scorer checks for required and forbidden actions and verifies any ordering pairs listed in `before`. Record actions in the order they happened. If an action repeats, its first occurrence determines whether it met an ordering check. A missing trace fails its case.
+The scorer checks for required and forbidden actions and verifies any ordering pairs listed in `before`. Record actions in the order they happened. If an action repeats, its first occurrence determines whether it met an ordering check. A missing trace fails its case and adds `missingTrace: true` to the result. Use an empty `actions` array for a recorded case that produced no actions.
