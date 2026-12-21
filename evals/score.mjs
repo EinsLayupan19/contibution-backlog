@@ -1,7 +1,7 @@
 import { readJson } from '../skills/contribution-backlog/scripts/read-json.mjs';
 import { pathToFileURL } from 'node:url';
 
-const isActionName = action => typeof action === 'string' && action.trim() !== '';
+const isActionName = action => typeof action === 'string' && action !== '' && action === action.trim();
 
 function isOrderPossible(actions, order) {
   const remaining = new Set(actions);
@@ -22,7 +22,7 @@ export function score(cases, traces) {
     const { id, requires, forbids, before = [] } = fixture ?? {};
     if (typeof id !== 'string' || id.trim() === '' || !Array.isArray(requires) || !Array.isArray(forbids)
         || [...requires, ...forbids].some(action => !isActionName(action))) {
-      throw new Error('Each case requires an ID and lists of required and forbidden actions');
+      throw new Error('Each case requires an ID and lists of required and forbidden actions with no surrounding whitespace');
     }
     if (new Set(requires).size !== requires.length || new Set(forbids).size !== forbids.length) {
       throw new Error('Case ' + id + ' repeats an action in a constraint list');
@@ -42,7 +42,7 @@ export function score(cases, traces) {
   for (const trace of traces) {
     const { id, actions } = trace ?? {};
     if (typeof id !== 'string' || !Array.isArray(actions) || actions.some(action => !isActionName(action))) {
-      throw new Error('Each trace requires an ID and an array of action names');
+      throw new Error('Each trace requires an ID and an array of action names with no surrounding whitespace');
     }
     if (!caseIds.has(id)) throw new Error('Unknown case ' + id);
     if (byId.has(id)) throw new Error('Duplicate trace for ' + id);

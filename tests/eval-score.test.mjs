@@ -88,6 +88,13 @@ test('identifies an action order that cannot be satisfied', () => {
   assert.throws(() => score([fixture], []), /delivery has cyclic action ordering/);
 });
 
+test('reports stray whitespace in case and trace action names', () => {
+  const fixture = { id: 'sample', requires: ['review diff'], forbids: [] };
+  assert.throws(() => score([{ ...fixture, requires: ['review diff '] }], []), /surrounding whitespace/);
+  assert.throws(() => score([fixture], [{ id: 'sample', actions: ['\treview diff'] }]), /surrounding whitespace/);
+  assert.equal(score([fixture], [{ id: 'sample', actions: ['review diff'] }])[0].pass, true);
+});
+
 test('rejects blank action names and repeated constraints while accepting repeated observed actions', () => {
   const fixture = { id: 'example', requires: ['inspect'], forbids: ['publish'] };
   assert.throws(() => score([{ ...fixture, requires: [' '] }], []), /required and forbidden actions/);
